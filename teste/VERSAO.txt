@@ -1,1 +1,1 @@
-versão: 66c1878 Domínio: monta e publica useplinc.com.br (site) e app.useplinc.com.br (app) na Cloudflare
+versão: 5a24ef7 Endereço antigo do GitHub manda para app.useplinc.com.br e useplinc.com.br

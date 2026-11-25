@@ -2,6 +2,12 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
+  <script>
+    /* A página de venda mudou para useplinc.com.br. */
+    if (location.hostname === "viegas09.github.io" && location.pathname.indexOf("/financas-casal/teste/") !== 0) {
+      location.replace("https://useplinc.com.br/");
+    }
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <!-- enquanto estiver no endereço provisório, fica fora do Google; tirar quando for para useplinc.com.br -->
   <meta name="robots" content="noindex, nofollow" />
