@@ -58,7 +58,7 @@
       .splash.saindo .splash-logo { transform: none; }
     }
   </style>
-  <link rel="stylesheet" href="css/style.css?v=202611191300" />
+  <link rel="stylesheet" href="css/style.css?v=202611271800" />
 </head>
 <body>
   <div id="splash" class="splash" aria-hidden="true">
@@ -171,6 +171,7 @@
           <button data-ir="analises"><span class="bola"><svg viewBox="0 0 24 24"><path d="M4 20V10m6 10V4m6 16v-7"/></svg></span>Análises</button>
         </div>
         <div id="alertas" class="alertas"></div>
+        <article class="card card-diagnostico" id="card-diagnostico" hidden></article>
 
         <article class="card card-gastos-resumo" data-ir="gastos" id="resumo-gastos" role="button" tabindex="0"></article>
 
@@ -285,6 +286,16 @@
         </article>
       </section>
 
+      <!-- ---------- DIAGNÓSTICO DO PLINC ---------- -->
+      <section id="aba-diagnostico" class="aba" hidden>
+        <div class="titulo-aba">
+          <div class="titulo-linha"><button type="button" class="btn-link voltar" data-ir="inicio">‹ Início</button></div>
+          <div class="titulo-linha"><h1>Diagnóstico</h1></div>
+          <p class="subtitulo-aba">O Plinc olha o histórico de vocês e aponta o que vai bem e onde dá para melhorar.</p>
+        </div>
+        <div id="diagnostico"></div>
+      </section>
+
       <!-- ---------- MAIS ---------- -->
       <section id="aba-mais" class="aba" hidden>
         <button type="button" class="card perfil-atalho" data-ir="perfil">
@@ -319,6 +330,7 @@
           <button class="menu-item" data-acao="guia"><span>Configuração inicial</span><span class="seta">›</span></button>
           <button class="menu-item" data-acao="tutorial"><span>Tutorial do app</span><span class="seta">›</span></button>
           <button class="menu-item" data-acao="importar"><span>Importar extrato do banco</span><span class="seta">›</span></button>
+          <button class="menu-item" data-ir="diagnostico"><span>Diagnóstico do Plinc</span><span class="seta">›</span></button>
           <button class="menu-item" data-ir="analises"><span>Análises e gráficos</span><span class="seta">›</span></button>
           <button class="menu-item" id="btn-calendario"><span>Lembretes no calendário</span><span class="seta">›</span></button>
           <button class="menu-item" id="btn-exportar"><span>Exportar tudo em CSV</span><span class="seta">›</span></button>
@@ -896,30 +908,31 @@
   <div id="toast" class="toast" role="status" hidden></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/config.js?v=202611191300"></script>
-  <script src="js/nucleo.js?v=202611191300"></script>
-  <script src="js/offline.js?v=202611191300"></script>
-  <script src="js/aovivo.js?v=202611191300"></script>
-  <script src="js/auth.js?v=202611191300"></script>
-  <script src="js/dados.js?v=202611191300"></script>
-  <script src="js/telas.js?v=202611191300"></script>
-  <script src="js/gastos.js?v=202611191300"></script>
-  <script src="js/cartoes.js?v=202611191300"></script>
-  <script src="js/casal.js?v=202611191300"></script>
-  <script src="js/metas.js?v=202611191300"></script>
-  <script src="js/acoes.js?v=202611191300"></script>
-  <script src="js/eventos.js?v=202611191300"></script>
-  <script src="js/tutorial.js?v=202611191300"></script>
-  <script src="js/guia.js?v=202611191300"></script>
-  <script src="js/avisos.js?v=202611191300"></script>
-  <script src="js/bloqueio.js?v=202611191300"></script>
-  <script src="js/familia.js?v=202611191300"></script>
-  <script src="js/perfil.js?v=202611191300"></script>
-  <script src="js/assinatura.js?v=202611191300"></script>
-  <script src="js/importar.js?v=202611191300"></script>
-  <script src="js/calendario.js?v=202611191300"></script>
-  <script src="js/arrastar.js?v=202611191300"></script>
-  <script src="js/demo.js?v=202611191300"></script>
-  <script src="js/inicio.js?v=202611191300"></script>
+  <script src="js/config.js?v=202611271800"></script>
+  <script src="js/nucleo.js?v=202611271800"></script>
+  <script src="js/offline.js?v=202611271800"></script>
+  <script src="js/aovivo.js?v=202611271800"></script>
+  <script src="js/auth.js?v=202611271800"></script>
+  <script src="js/dados.js?v=202611271800"></script>
+  <script src="js/telas.js?v=202611271800"></script>
+  <script src="js/gastos.js?v=202611271800"></script>
+  <script src="js/cartoes.js?v=202611271800"></script>
+  <script src="js/casal.js?v=202611271800"></script>
+  <script src="js/metas.js?v=202611271800"></script>
+  <script src="js/insights.js?v=202611271800"></script>
+  <script src="js/acoes.js?v=202611271800"></script>
+  <script src="js/eventos.js?v=202611271800"></script>
+  <script src="js/tutorial.js?v=202611271800"></script>
+  <script src="js/guia.js?v=202611271800"></script>
+  <script src="js/avisos.js?v=202611271800"></script>
+  <script src="js/bloqueio.js?v=202611271800"></script>
+  <script src="js/familia.js?v=202611271800"></script>
+  <script src="js/perfil.js?v=202611271800"></script>
+  <script src="js/assinatura.js?v=202611271800"></script>
+  <script src="js/importar.js?v=202611271800"></script>
+  <script src="js/calendario.js?v=202611271800"></script>
+  <script src="js/arrastar.js?v=202611271800"></script>
+  <script src="js/demo.js?v=202611271800"></script>
+  <script src="js/inicio.js?v=202611271800"></script>
 </body>
 </html>

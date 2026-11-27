@@ -1,1 +1,1 @@
-versão: 5a24ef7 Endereço antigo do GitHub manda para app.useplinc.com.br e useplinc.com.br
+versão: c1ef5da Diagnóstico do Plinc: nota de saúde financeira, focos do mês, insights, perfil e fechamento

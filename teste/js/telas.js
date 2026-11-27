@@ -28,6 +28,7 @@ function render() {
   renderMetas();
   renderFamilia();
   if (typeof renderPerfil === "function") renderPerfil();
+  if (typeof renderDiagnostico === "function") { renderCardDiagnostico(); renderDiagnostico(); }
 }
 
 let totalAnterior = null;

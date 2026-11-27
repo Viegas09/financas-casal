@@ -14,16 +14,16 @@ function infoMeta(meta) {
   if (!falta) plano = "Meta alcançada! 🎉";
   else if (meta.prazo) {
     const meses = mesesAte(meta.prazo);
-    if (meses <= 0) { plano = `Prazo passou (${nomeMes(meta.prazo, "curto")} ${meta.prazo.slice(0, 4)})`; alerta = "crit"; }
+    if (meses <= 0) { plano = `Prazo passou (${nomeMes(meta.prazo, "medio").toLowerCase()})`; alerta = "crit"; }
     else {
       const porMes = falta / meses;
-      plano = `${fmt(porMes)}/mês até ${nomeMes(meta.prazo, "curto").toLowerCase()} ${meta.prazo.slice(0, 4)}`;
+      plano = `${fmt(porMes)}/mês até ${nomeMes(meta.prazo, "medio").toLowerCase()}`;
       if (ritmo > 0 && ritmo < porMes * 0.9) alerta = "warn";
     }
   } else if (ritmo > 0) {
     const meses = Math.ceil(falta / ritmo);
     const chega = somaMes(compDe(new Date()), meses);
-    plano = `No ritmo atual, chegam lá em ${nomeMes(chega, "curto").toLowerCase()} ${chega.slice(0, 4)}`;
+    plano = `No ritmo atual, chegam lá em ${nomeMes(chega, "medio").toLowerCase()}`;
   } else plano = "Defina um prazo para saber quanto guardar por mês";
   return { guardado, alvo, falta, pct, ritmo, plano, alerta };
 }
