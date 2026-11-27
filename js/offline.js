@@ -2,8 +2,8 @@
 "use strict";
 
 // O que fica guardado no aparelho (só os dados da família de quem está logado; apagado ao sair da conta)
-const TABELAS_CACHE = ["contas", "pagamentos", "rendas", "gastos", "orcamentos", "metas", "aportes", "cartoes", "faturas_pagas", "valores_mes", "membrosFamilia", "convites"];
-const FLAGS_CACHE = ["migracao2", "migracao3", "migracao4", "migracao6", "migracao7", "assinatura"];
+const TABELAS_CACHE = ["contas", "pagamentos", "rendas", "gastos", "orcamentos", "metas", "aportes", "cartoes", "faturas_pagas", "valores_mes", "membrosFamilia", "convites", "mesadas", "comentarios", "pedidos", "dividas", "fechamentos"];
+const FLAGS_CACHE = ["migracao2", "migracao3", "migracao4", "migracao6", "migracao7", "migracao10", "assinatura"];
 
 const cacheLocal = {
   pre: "plinc-dados-v1:",

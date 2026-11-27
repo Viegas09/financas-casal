@@ -90,3 +90,11 @@ export function mensagem(itens, moeda = "BRL") {
   const nomes = itens.map((i) => i.nome), mostrar = nomes.length > 3 ? [...nomes.slice(0, 3), `mais ${nomes.length - 3}`] : nomes;
   return { titulo: `Amanhã vencem ${itens.length} contas`, corpo: juntar(mostrar) + (total ? ` · ${brl(total)}` : "") };
 }
+
+const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+/** Dia 1: convite para a reunião do casal sobre o mês que acabou (null nos outros dias). */
+export function avisoReuniao(hoje) {
+  if (hoje.slice(8) !== "01") return null;
+  const m = Number(hoje.slice(5, 7)) - 2, mes = MESES[(m + 12) % 12];
+  return { titulo: `Fechamento de ${mes} pronto`, corpo: "Reservem 10 minutos para ver juntos como foi o mês e combinar os focos do próximo.", url: "?acao=reuniao" };
+}

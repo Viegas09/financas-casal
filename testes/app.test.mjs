@@ -700,6 +700,68 @@ const futuro = (d) => new Date(Date.now() + d * 864e5).toISOString();
   ok(p.erros.length === 0, "diagnóstico: sem erro de JavaScript");
 }
 
+// ================= PREVISÃO, LANÇAMENTO RÁPIDO, JUNTOS E DÍVIDAS =================
+{
+  const p = await pagina({ url: URL_APP + "?acao=novo-gasto" });
+  ok(await p.evaluate(() => document.querySelector("#modal-gasto").open), "atalho ?acao=novo-gasto abre o novo gasto");
+  await p.fill("#form-gasto [name=descricao]", "ifood pizza");
+  ok((await p.evaluate(() => document.querySelector("#form-gasto [name=categoria]").value)) === "Restaurantes e delivery", "lançamento rápido: categoria sugerida pela descrição");
+  await p.click('#chips-cat [data-cat="Lazer"]'); await p.fill("#form-gasto [name=descricao]", "ifood de novo");
+  ok((await p.evaluate(() => document.querySelector("#form-gasto [name=categoria]").value)) === "Lazer", "lançamento rápido: não troca a categoria escolhida à mão");
+  await p.keyboard.press("Escape"); await p.waitForTimeout(250);
+  ok(!/acao=/.test(await p.evaluate(() => location.search)), "atalho: o endereço fica limpo depois de abrir");
+
+  const prev = await p.evaluate(() => previsaoMeses(3));
+  ok(prev.length === 3 && prev.every((x) => x.saidas > 0 && typeof x.sobra === "number"), "previsão: 3 meses com saídas e sobra");
+  const comSim = await p.evaluate(() => previsaoMeses(3, { valor: 3000, parcelas: 3 }));
+  ok(Math.abs((prev[0].sobra - comSim[0].sobra) - 1000) < 0.01 && Math.abs((prev[2].sobra - comSim[2].sobra) - 1000) < 0.01, "previsão: compra simulada em 3x tira 1/3 de cada mês");
+  await p.evaluate(() => irPara("diagnostico")); await p.waitForTimeout(150);
+  ok(await p.isVisible("#card-previsao") && /Posso parcelar/.test(await p.innerText("#card-previsao")), "previsão: aparece no Diagnóstico com o simulador");
+
+  // gasto pessoal
+  await p.evaluate(() => abrirGasto()); await p.waitForTimeout(200);
+  ok(await p.isVisible("#lbl-pessoal"), "gasto pessoal: opção aparece no gasto novo");
+  await p.fill("#form-gasto [name=valor]", "45"); await p.fill("#form-gasto [name=descricao]", "Livro surpresa");
+  await p.click('#chips-cat [data-cat="Compras"]'); await p.selectOption("#form-gasto [name=responsavel]", "Casal");
+  await p.check("#form-gasto [name=pessoal]"); await p.click("#form-gasto button[type=submit]"); await p.waitForTimeout(300);
+  const livro = await p.evaluate(() => estado.gastos.find((g) => g.descricao === "Livro surpresa"));
+  ok(livro?.pessoal === true && livro.responsavel !== "Casal", "gasto pessoal: salva marcado e é de uma pessoa (não do Casal)");
+  // gasto pessoal do outro (vindo do banco sem detalhes) não abre
+  await p.evaluate(() => { estado.gastos.push({ id: "oculto-1", data: hojeISO(), valor: 80, responsavel: PESSOAS[1], descricao: "Gasto pessoal", categoria: CAT_PESSOAL, pessoal: true, oculto: true }); render(); abrirGasto("oculto-1"); });
+  await p.waitForTimeout(200);
+  ok(!(await p.evaluate(() => document.querySelector("#modal-gasto").open)), "gasto pessoal do outro: não abre os detalhes");
+
+  // juntos: pedido, mesada, conversa, reunião
+  await p.evaluate(() => irPara("casal")); await p.waitForTimeout(150);
+  ok(/Posso comprar/.test(await p.innerText("#juntos")) && /Mesada de cada um/.test(await p.innerText("#juntos")), "juntos: tela com pedidos e mesadas");
+  await p.click("[data-pedido-aprovar]"); await p.waitForTimeout(250);
+  ok((await p.evaluate(() => estado.pedidos[0].status)) === "aprovado", "pedido: a outra pessoa aprova");
+  await p.click('#juntos [data-acao="novo-pedido"]'); await p.waitForTimeout(250);
+  await p.fill("#form-pedido [name=valor]", "600"); await p.fill("#form-pedido [name=descricao]", "Fone novo"); await p.click("#form-pedido button[type=submit]"); await p.waitForTimeout(250);
+  ok(await p.evaluate(() => estado.pedidos.some((x) => x.descricao === "Fone novo" && x.status === "aberto")), "pedido: novo pedido fica esperando resposta");
+  const comentou = await p.evaluate(async () => { const g = estado.gastos.find((x) => !x.oculto); abrirGasto(g.id); document.querySelector("#input-comentario").value = "Foi o quê?"; await comentarGasto(); const n = estado.comentarios.filter((c) => c.gasto_id === g.id && c.texto === "Foi o quê?").length; document.querySelector("#modal-gasto").close(); return n; });
+  ok(comentou === 1, "conversa: comentário salvo no gasto");
+  await p.evaluate(() => abrirReuniao()); await p.waitForTimeout(200);
+  for (let i = 0; i < 5; i++) { await p.click("#btn-reuniao-seguir"); await p.waitForTimeout(120); }
+  await p.fill("#reuniao-corpo textarea", "Delivery só no sábado"); await p.click("#btn-reuniao-seguir"); await p.waitForTimeout(300);
+  const fe = await p.evaluate(() => estado.fechamentos[0]);
+  ok(fe && fe.combinado === "Delivery só no sábado" && fe.confirmados.length === 1 && fe.focos.length <= 3, "reunião: salva focos, combinado e quem confirmou");
+
+  // dívidas
+  const plano = await p.evaluate(() => planoDividas([{ id: "a", saldo: 1000, juros_mes: 10, parcela: 100 }, { id: "b", saldo: 500, juros_mes: 2, parcela: 50 }], 400, "avalanche"));
+  const bola = await p.evaluate(() => planoDividas([{ id: "a", saldo: 1000, juros_mes: 10, parcela: 100 }, { id: "b", saldo: 500, juros_mes: 2, parcela: 50 }], 400, "bola"));
+  ok(plano.ordem[0] === "a" && bola.ordem[0] === "b" && plano.juros < bola.juros && !plano.semFim, "dívidas: avalanche paga juros altos primeiro e sai mais barato");
+  ok((await p.evaluate(() => planoDividas([{ id: "a", saldo: 10000, juros_mes: 15, parcela: 100 }], 100))).semFim, "dívidas: avisa quando os juros crescem mais que o pagamento");
+  await p.evaluate(() => irPara("dividas")); await p.click('#aba-dividas [data-acao="nova-divida"]'); await p.waitForTimeout(250);
+  await p.fill("#form-divida [name=nome]", "Rotativo"); await p.fill("#form-divida [name=saldo]", "2.000"); await p.fill("#form-divida [name=juros_mes]", "12"); await p.fill("#form-divida [name=parcela]", "400");
+  await p.click("#form-divida button[type=submit]"); await p.waitForTimeout(250);
+  ok(/Livres das dívidas em/.test(await p.innerText("#dividas")), "dívidas: mostra quando ficam livres");
+  ok(await p.evaluate(() => gerarInsights(estado.mes).some((i) => i.id === "dividas-caras") && saudeFinanceira(estado.mes).pilares.some((x) => x.id === "dividas")), "dívidas caras entram no Diagnóstico e na nota");
+  await p.click("#dividas [data-divida]"); await p.waitForTimeout(250); await p.fill("#form-divida [name=pago]", "2000"); await p.click("#form-divida button[type=submit]"); await p.waitForTimeout(250);
+  ok(await p.evaluate(() => estado.dividas[0].saldo === 0 && estado.dividas[0].ativa === false), "dívidas: registrar o pagamento total quita a dívida");
+  ok(p.erros.length === 0, "juntos e dívidas: sem erro de JavaScript " + p.erros.join(" | "));
+}
+
 await browser.close();
 console.log(falhas ? `\n${falhas} FALHA(S) nas telas` : "\nTelas: tudo certo");
 process.exit(falhas ? 1 : 0);

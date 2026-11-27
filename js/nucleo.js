@@ -79,6 +79,7 @@ const ICONES = {
   porquinho: '<path d="M19 9c-1-3-4-4-7-4-4.5 0-8 2.5-8 6.5 0 2 1 3.5 2.5 4.5V20h3v-2h5v2h3v-3.5c1-.7 1.8-1.6 2.2-2.5H21v-4h-1.5c-.2-.4-.3-.7-.5-1zM15 9.5h.01"/>',
   anel: '<circle cx="12" cy="15" r="6"/><path d="m9 4 3 4 3-4-1.5-1h-3z"/>',
   calendario: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  cadeado: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   lixeira: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
   moeda: '<circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .9-3 2s1 1.7 3 2 3 .9 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6.5v11"/>'
 };
@@ -96,7 +97,7 @@ const REGRAS_ICONE = [
   [/cartao|fatura|nubank/, "cartao"],
   [/restaurante|delivery|ifood|lanche|pizza|almoco|jantar|bar\b/, "garfo"],
   [/lazer|cinema|show|passeio|viagem|ingresso/, "ingresso"], [/compra|roupa|presente|shopping/, "sacola"],
-  [/remedio/, "pilula"]
+  [/remedio/, "pilula"], [/^pessoal$/, "cadeado"]
 ];
 const iconeDe = (...textos) => {
   for (const t of textos) { const n = semAcento(t); for (const [re, ic] of REGRAS_ICONE) if (re.test(n)) return ic; }
@@ -192,7 +193,7 @@ const db = {
     return data;
   },
   async inserir(tabela, linha) {
-    if (DEMO) { const r = { id: uid(), ...linha }; (demoDB()[tabela] ||= []).push(r); demoStore.gravar(demoDB()); return r; }
+    if (DEMO) { const r = { id: uid(), created_at: new Date().toISOString(), ...linha }; (demoDB()[tabela] ||= []).push(r); demoStore.gravar(demoDB()); return r; }
     exigirRede();
     const { data, error } = await sb.from(tabela).insert(linha).select().single();
     if (error) throw falhou(error);
@@ -244,6 +245,8 @@ const estado = {
   migracao4: true,        // coluna contas.fim (conta "só neste mês") existe?
   valores_mes: [],
   migracao6: true,        // tabela valores_mes (valor informado de conta variável) existe?
+  mesadas: [], comentarios: [], pedidos: [], dividas: [], fechamentos: [],
+  migracao10: true,       // recursos do casal (pessoal, mesada, comentários, pedidos, dívidas, fechamentos) existem?
   mes: compDe(new Date()),
   filtro: "pendentes"
 };

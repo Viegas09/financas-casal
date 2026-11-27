@@ -2,10 +2,11 @@
 // • { acao: "chave" }   → chave pública para o app se inscrever (qualquer um pode pedir).
 // • { acao: "testar" }  → manda um aviso de teste para os aparelhos de quem pediu (precisa estar logado).
 // • { acao: "enviar" }  → chamado todo dia às 8h pelo agendador do banco (cabeçalho x-plinc-cron com o
-//                         código guardado em avisos_config): avisa o que vence amanhã em cada família.
+//                         código guardado em avisos_config): avisa o que vence amanhã em cada família
+//                         e, no dia 1, chama o casal para a reunião do mês.
 // Publicada com --no-verify-jwt; cada ação confere quem está pedindo.
 import webpush from "npm:web-push@3.6.7";
-import { vencimentosAmanha, mensagem, hojeBrasil } from "../_shared/avisos.js";
+import { vencimentosAmanha, mensagem, hojeBrasil, avisoReuniao } from "../_shared/avisos.js";
 import { rest, usuarioDoPedido, cors, APP_URL } from "../_shared/servidor.js";
 
 const PUB = Deno.env.get("VAPID_PUBLIC_KEY") || "";
@@ -16,12 +17,12 @@ const json = (req: Request, dados: unknown, status = 200) =>
   new Response(JSON.stringify(dados), { status, headers: { ...cors(req), "Content-Type": "application/json" } });
 
 /** Manda para cada aparelho; aparelhos que saíram (404/410) são apagados. */
-async function mandar(inscricoes: any[], aviso: { titulo: string; corpo: string }) {
+async function mandar(inscricoes: any[], aviso: { titulo: string; corpo: string; url?: string }) {
   let enviados = 0;
   for (const s of inscricoes) {
     try {
       await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-        JSON.stringify({ ...aviso, url: APP_URL }), { TTL: 12 * 3600 });
+        JSON.stringify({ ...aviso, url: aviso.url ? new URL(aviso.url, APP_URL).toString() : APP_URL }), { TTL: 12 * 3600 });
       enviados++;
     } catch (e: any) {
       if (e?.statusCode === 404 || e?.statusCode === 410) await rest(`avisos_inscricoes?id=eq.${s.id}`, { method: "DELETE" }).catch(() => {});
@@ -65,7 +66,10 @@ Deno.serve(async (req) => {
       const moedaDe = (id: string) => fams.find((f: any) => f.id === id)?.moeda || "BRL";
       let enviados = 0;
       for (const [fam, itens] of venc) enviados += await mandar(subs.filter((s: any) => s.familia_id === fam), mensagem(itens, moedaDe(fam)));
-      return json(req, { familias: venc.size, enviados });
+      // dia 1: convite para a reunião do casal (todos os aparelhos com avisos ligados)
+      const reuniao = avisoReuniao(hojeBrasil());
+      if (reuniao) enviados += await mandar(subs, reuniao);
+      return json(req, { familias: venc.size, enviados, reuniao: !!reuniao });
     }
     return json(req, { erro: "ação desconhecida" }, 400);
   } catch (e) {

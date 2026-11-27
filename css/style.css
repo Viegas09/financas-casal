@@ -1019,3 +1019,97 @@ button.saudacao:active .avatar { transform: scale(.94); }
 .fech-grade em { font-style: normal; font-size: 12px; color: var(--text-3); }
 .fech-grade em.good { color: var(--good); } .fech-grade em.warn { color: var(--warn); }
 #aba-diagnostico .dica { margin: 4px 8px 16px; }
+.prev-grade { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 4px; }
+.prev-mes { display: grid; gap: 2px; min-width: 0; }
+.prev-mes > small { color: var(--text-3); font-size: 12px; font-weight: 600; }
+.prev-mes > b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prev-mes > b.bom, .simular .bom { color: var(--good); }
+.prev-mes > span { font-size: 11px; }
+.prev-barra { position: relative; height: 56px; background: var(--neutral-bg); border-radius: 8px; margin: 6px 0; overflow: hidden; }
+.prev-barra span { position: absolute; left: 0; right: 0; bottom: 0; background: var(--accent); opacity: .75; border-radius: 8px 8px 0 0; }
+.prev-barra i { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--text); opacity: .55; }
+.prev-det { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 11px; color: var(--text-2); }
+.prev-det li { display: flex; flex-direction: column; }
+.prev-det li span:last-child { font-weight: 600; color: var(--text); }
+.simular { border-top: 1px solid var(--border); margin-top: 12px; padding-top: 12px; display: grid; gap: 8px; }
+.simular .linha { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; }
+.simular label { display: grid; gap: 4px; font-size: 13px; color: var(--text-2); }
+.simular .modal-acoes { margin: 0; }
+.simular p { margin: 0; }
+.simular .campo-rs { padding: 2px 12px; }
+.simular .campo-rs span { font-size: 15px; }
+.simular .campo-rs input { font-size: 18px; padding: 6px 0; }
+
+/* ---------- Juntos: gasto pessoal, conversa, pedidos, mesada, reunião ---------- */
+.check-pessoal { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 14px; background: var(--neutral-bg); font-weight: 400; cursor: pointer; }
+.check-pessoal input { width: 20px; height: 20px; margin-top: 2px; flex: none; }
+.check-pessoal span { display: grid; gap: 2px; }
+.check-pessoal b { color: var(--text); font-size: 14px; }
+.check-pessoal small { color: var(--text-2); font-size: 12px; line-height: 1.35; }
+.conversa { padding: 0 20px calc(20px + var(--safe-b)); display: grid; gap: 10px; border-top: 1px solid var(--border); padding-top: 14px; }
+.conversa h3, .reuniao h3, #aba-dividas h3 { margin: 0; font-size: 15px; }
+.reacoes { display: flex; gap: 6px; flex-wrap: wrap; }
+.reacao { border: 1px solid var(--border); background: var(--surface); border-radius: 999px; padding: 4px 10px; font-size: 16px; display: inline-flex; gap: 4px; align-items: center; cursor: pointer; }
+.reacao small { font-size: 11px; color: var(--text-2); font-weight: 700; }
+.reacao.ativo { border-color: var(--accent); background: var(--accent-soft); }
+.comentarios { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.comentarios li { display: grid; gap: 2px; padding: 8px 12px; border-radius: 14px; background: var(--neutral-bg); max-width: 92%; }
+.comentarios li.meu { justify-self: end; background: var(--accent-soft); }
+.comentarios li b, .comentarios li .btn-link { font-size: 12px; color: var(--text-2); text-align: left; padding: 0; }
+.comentarios li span { font-size: 14px; }
+.comentarios li small { font-size: 11px; color: var(--text-3); }
+.lista-conversas li { max-width: none; }
+.comentar { display: flex; gap: 8px; }
+.comentar input { flex: 1; min-width: 0; }
+.card-juntos { display: grid; gap: 8px; padding: 10px 12px; }
+.juntos-item { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: none; border: 0; padding: 4px; color: inherit; font: inherit; cursor: pointer; }
+.juntos-item > span:nth-child(2) { flex: 1; display: grid; gap: 2px; min-width: 0; }
+.juntos-item b { font-size: 14px; }
+.juntos-item small { font-size: 12px; color: var(--text-2); }
+.juntos-focos { display: grid; gap: 3px; font-size: 13px; padding: 4px; }
+.juntos-focos small { color: var(--text-3); font-weight: 600; font-size: 12px; }
+.pedidos, .mesadas, .focos-lista, .focos-escolha, .ordem-dividas { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.pedido { padding: 10px 12px; border-radius: 14px; background: var(--neutral-bg); display: grid; gap: 4px; }
+.pedido.st-aberto { background: var(--warn-bg); }
+.pedido.st-aprovado { background: var(--good-bg); }
+.pedido p { margin: 0; font-size: 13px; }
+.pedido small { font-size: 12px; color: var(--text-2); }
+.pedido-topo { display: flex; justify-content: space-between; gap: 8px; }
+.pedido-acoes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.pedido-acoes .btn { padding: 8px 14px; }
+.focos-lista li { padding-left: 14px; position: relative; font-size: 14px; }
+.focos-lista li::before { content: "•"; position: absolute; left: 2px; color: var(--accent); }
+.hist-reunioes { display: grid; gap: 4px; margin-top: 12px; border-top: 1px solid var(--border); padding-top: 10px; font-size: 13px; }
+.hist-reunioes small { color: var(--text-3); font-weight: 600; }
+.ac-av { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+.reuniao-passos { display: flex; gap: 4px; }
+.reuniao-passos span { flex: 1; height: 4px; border-radius: 2px; background: var(--neutral-bg); }
+.reuniao-passos span.feito { background: var(--accent); }
+.reuniao h2 { margin: 0; }
+.reuniao-lista { margin: 0; padding-left: 20px; display: grid; gap: 4px; color: var(--text-2); }
+.reuniao h3.good { color: var(--good); } .reuniao h3.warn { color: var(--warn); }
+.reuniao .fech-grade em.good { color: var(--good); }
+.focos-escolha label.check { align-items: flex-start; }
+.focos-escolha label.check span { display: grid; gap: 2px; }
+.focos-escolha label.check small { color: var(--text-2); font-size: 12px; font-weight: 400; }
+.reuniao textarea { font: inherit; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg); color: var(--text); resize: vertical; }
+.planos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.plano { display: block; cursor: pointer; }
+.plano input { position: absolute; opacity: 0; pointer-events: none; }
+.plano span { display: grid; gap: 2px; padding: 12px; border-radius: 14px; border: 2px solid var(--border); text-align: center; }
+.plano input:checked + span { border-color: var(--accent); background: var(--accent-soft); }
+.plano b { font-size: 15px; color: var(--text); }
+.plano em { font-style: normal; font-weight: 700; color: var(--text); }
+.plano small { color: var(--good); font-weight: 700; font-size: 12px; }
+.indicado { background: var(--good-bg); color: var(--good); padding: 10px 12px; border-radius: 12px; font-size: 13px; margin: 0; }
+.indicar { display: grid; gap: 6px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+/* dívidas */
+.ordem-dividas .item { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: var(--neutral-bg); border: 0; border-radius: 14px; padding: 10px 12px; color: inherit; font: inherit; cursor: pointer; }
+.ordem-dividas .item > div { flex: 1; min-width: 0; }
+.ordem-dividas .nome { font-weight: 600; }
+.ordem-dividas .meta { font-size: 12px; color: var(--text-2); }
+.ordem-dividas .dir { display: grid; text-align: right; font-size: 13px; }
+.ordem-n { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #fff; font-weight: 700; font-size: 13px; }
+#aba-dividas h3 { margin-top: 14px; margin-bottom: 8px; }
+#aba-dividas .segmento { margin: 0; }
+.simular .good, .card .good { color: var(--good); }
