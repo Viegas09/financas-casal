@@ -8,7 +8,7 @@
  */
 "use strict";
 
-const VERSAO = "4";
+const VERSAO = "5";
 const BASE = new URL("./", self.location).pathname;              // ex.: /financas-casal/ ou /financas-casal/teste/
 const PREFIXO = "plinc:" + BASE + ":";
 const CACHE = PREFIXO + VERSAO;
@@ -117,7 +117,7 @@ self.addEventListener("push", (ev) => {
   try { d = ev.data ? ev.data.json() : {}; } catch { d = { titulo: "Plinc", corpo: ev.data ? ev.data.text() : "" }; }
   ev.waitUntil(self.registration.showNotification(d.titulo || "Plinc", {
     body: d.corpo || "", icon: BASE + "icons/icon-192.png", badge: BASE + "icons/icon-192.png",
-    tag: "plinc-vencimentos", renotify: true, data: { url: d.url || BASE }
+    tag: d.url && d.url.includes("acao=") ? "plinc-reuniao" : "plinc-vencimentos", renotify: true, data: { url: d.url || BASE }
   }));
 });
 
@@ -127,7 +127,12 @@ self.addEventListener("notificationclick", (ev) => {
   ev.waitUntil((async () => {
     const abertas = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     const app = abertas.find((c) => c.url.startsWith(self.location.origin + BASE));
-    if (app) { await app.focus(); return; }
+    if (app) {
+      await app.focus();
+      // aviso que leva a uma tela (ex.: reunião do casal): abre a tela no app que já estava aberto
+      if (url.includes("acao=") && "navigate" in app) await app.navigate(url).catch(() => {});
+      return;
+    }
     await self.clients.openWindow(url);
   })());
 });

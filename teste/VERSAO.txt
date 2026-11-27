@@ -1,1 +1,1 @@
-versão: c1ef5da Diagnóstico do Plinc: nota de saúde financeira, focos do mês, insights, perfil e fechamento
+versão: 73ee7ef Juntos, dívidas, previsão de 3 meses, lançamento rápido, plano anual e indicação
