@@ -1,7 +1,7 @@
-// Plinc — pedidos do app sobre a assinatura: { acao: "assinar", email } ou { acao: "cancelar" }.
+// Plinc — pedidos do app sobre a assinatura: { acao: "assinar", email, plano: "mensal" | "anual" } ou { acao: "cancelar" }.
 // Publicada sem verificação automática de login (--no-verify-jwt): a própria função confere o login.
 import { pedidoDoApp } from "../_shared/acoes.js";
-import { usuarioDoPedido, membro, lerAssinatura, gravarAssinatura, mp, cors, APP_URL } from "../_shared/servidor.js";
+import { usuarioDoPedido, membro, lerAssinatura, gravarAssinatura, mp, cors, APP_URL, familiaIndicada } from "../_shared/servidor.js";
 
 Deno.serve(async (req) => {
   const h = { ...cors(req), "Content-Type": "application/json" };
@@ -10,7 +10,7 @@ Deno.serve(async (req) => {
   try {
     const corpo = await req.json().catch(() => ({}));
     const r = await pedidoDoApp(corpo, {
-      usuario: () => usuarioDoPedido(req), membro, lerAssinatura, gravarAssinatura, mp, appUrl: APP_URL
+      usuario: () => usuarioDoPedido(req), membro, lerAssinatura, gravarAssinatura, mp, appUrl: APP_URL, indicada: familiaIndicada
     });
     return new Response(JSON.stringify(r.dados), { status: r.status, headers: h });
   } catch (e) {

@@ -18,7 +18,7 @@ let abaAtual = "inicio";
 let cadastroAtual = "contas";
 function irPara(aba) {
   abaAtual = aba;
-  const naAba = aba === "perfil" ? "mais" : aba === "diagnostico" ? "inicio" : aba;   // perfil fica "dentro" de Mais; diagnóstico, do Início
+  const naAba = { perfil: "mais", dividas: "mais", diagnostico: "inicio", casal: "inicio" }[aba] || aba;   // telas que ficam "dentro" de outra aba
   $$(".tabbar button").forEach((x) => x.setAttribute("aria-selected", x.dataset.aba === naAba));
   $$(".aba").forEach((a) => (a.hidden = a.id !== "aba-" + aba));
   window.scrollTo({ top: 0 });
@@ -58,7 +58,8 @@ function ligarEventos() {
     if (modoCadastro) {
       if (f.senha.value !== f.senha2.value) { $("#login-erro").textContent = "As senhas não são iguais."; return; }
       const nome = (f.nome.value || "").trim().slice(0, 40);
-      const { data, error } = await sb.auth.signUp({ email, password: f.senha.value, options: { emailRedirectTo: location.origin + location.pathname, data: nome ? { nome } : {} } });
+      const indicacao = codigoIndicacaoGuardado();
+      const { data, error } = await sb.auth.signUp({ email, password: f.senha.value, options: { emailRedirectTo: location.origin + location.pathname, data: { ...(nome ? { nome } : {}), ...(indicacao ? { indicacao } : {}) } } });
       if (error) {
         const m = error.message || "";
         $("#login-erro").textContent = /already|registered|exists/i.test(m) ? "Já existe uma conta com este e-mail. Toque em “Entrar”."

@@ -1,8 +1,8 @@
 // Testes das funções de assinatura (Mercado Pago simulado, sem internet)
 import crypto from "node:crypto";
-import { avisoAutentico, manifesto, mudancaPorPreapproval, mudancaPorPagamento, corpoPreapproval, PRECO } from "../supabase/functions/_shared/regras.js";
+import { avisoAutentico, manifesto, mudancaPorPreapproval, mudancaPorPagamento, corpoPreapproval, PRECO, PRECO_ANUAL } from "../supabase/functions/_shared/regras.js";
 import { processarAviso, pedidoDoApp } from "../supabase/functions/_shared/acoes.js";
-import { vencimentosAmanha, mensagem, hojeBrasil, amanhaDe, totalFatura, dinheiro } from "../supabase/functions/_shared/avisos.js";
+import { vencimentosAmanha, mensagem, hojeBrasil, amanhaDe, totalFatura, dinheiro, avisoReuniao } from "../supabase/functions/_shared/avisos.js";
 
 let falhas = 0;
 const ok = (c, m) => { if (!c) falhas++; console.log((c ? "✅ " : "❌ ") + m); };
@@ -51,6 +51,19 @@ const agora = new Date("2026-11-13T12:00:00Z");
   ok(c.external_reference === FAM && c.back_url === "https://viegas09.github.io/financas-casal/?assinatura=retorno", "assinatura ligada à família e volta para o app depois do pagamento");
 }
 
+// ---------- plano anual e mês grátis por indicação ----------
+{
+  const a = corpoPreapproval({ familiaId: FAM, email: "a@b.com", appUrl: "https://x.com/", plano: "anual" });
+  ok(a.auto_recurring.frequency === 12 && a.auto_recurring.transaction_amount === PRECO_ANUAL && PRECO_ANUAL === 199 && !a.auto_recurring.free_trial, "anual: R$ 199 a cada 12 meses");
+  const g = corpoPreapproval({ familiaId: FAM, email: "a@b.com", appUrl: "https://x.com/", mesGratis: true });
+  ok(g.auto_recurring.frequency === 1 && g.auto_recurring.free_trial?.frequency === 1 && g.auto_recurring.free_trial?.frequency_type === "months", "indicação: 1º mês grátis no Mercado Pago");
+  const agora = new Date("2026-11-27T12:00:00Z");
+  const t = mudancaPorPreapproval({ id: "p", status: "authorized", auto_recurring: { free_trial: { frequency: 1 } } }, { status: "pendente" }, agora);
+  ok(t.valido_ate.startsWith("2026-12-28"), "indicação: com o mês grátis, libera o mês inteiro antes da 1ª cobrança");
+  const pa = mudancaPorPagamento({ preapproval_id: "p", debit_date: "2026-11-27T12:00:00Z", payment: { status: "approved" } }, { status: "ativa", plano: "anual", mp_preapproval_id: "p" });
+  ok(pa.valido_ate.startsWith("2027-11-28"), "anual: pagamento aprovado libera 12 meses");
+}
+
 // ---------- aviso (webhook) de ponta a ponta ----------
 function banco(inicial) {
   const tab = { [FAM]: { ...inicial } }; const gravados = [];
@@ -86,12 +99,25 @@ function banco(inicial) {
   ok((await pedidoDoApp({ acao: "cancelar" }, deps({ id: "u2" }, "membro"))).status === 403, "cancelar: só o dono da família");
   const c = await pedidoDoApp({ acao: "cancelar" }, deps({ id: "u1" }));
   ok(c.status === 200 && pedidos.some((p) => p.method === "PUT" && p.cam === "/preapproval/pre-9" && p.body.status === "cancelled") && b.tab[FAM].status === "cancelada", "cancelar: cancela no Mercado Pago e mantém o acesso até o fim do período");
+  const bA = banco({ status: "pendente", valido_ate: null, pago: false, mp_preapproval_id: null, plano: "mensal" });
+  pedidos.length = 0;
+  const rA = await pedidoDoApp({ acao: "assinar", email: "a@b.com", plano: "anual" }, { ...deps({ id: "u1", email: "a@b.com" }), ...bA, indicada: async () => true });
+  const postA = pedidos.find((p) => p.method === "POST");
+  ok(rA.status === 200 && bA.tab[FAM].plano === "anual" && postA.body.auto_recurring.frequency === 12 && postA.body.auto_recurring.free_trial && rA.dados.mesGratis, "assinar anual (família indicada): guarda o plano e pede o mês grátis");
+  const bVelho = banco({ status: "pendente", valido_ate: null, pago: false, mp_preapproval_id: null });
+  ok((await pedidoDoApp({ acao: "assinar", email: "a@b.com", plano: "anual" }, { ...deps({ id: "u1", email: "a@b.com" }), ...bVelho })).status === 409, "anual sem a migração 10: avisa em vez de quebrar");
+  const bPago = banco({ status: "cancelada", valido_ate: null, pago: true, mp_preapproval_id: null, plano: "mensal" });
+  pedidos.length = 0;
+  await pedidoDoApp({ acao: "assinar", email: "a@b.com" }, { ...deps({ id: "u1", email: "a@b.com" }), ...bPago, indicada: async () => true });
+  ok(!pedidos.find((p) => p.method === "POST").body.auto_recurring.free_trial, "mês grátis só na primeira assinatura (quem já pagou não ganha de novo)");
   const bc = banco({ status: "cortesia" });
   ok((await pedidoDoApp({ acao: "assinar" }, { ...deps({ id: "u1", email: "a@b.com" }), ...bc })).status === 409, "família cortesia não precisa assinar");
 }
 
 // ---------- avisos de vencimento ----------
 {
+  const r1 = avisoReuniao("2026-12-01"), r2 = avisoReuniao("2026-12-02"), rj = avisoReuniao("2027-01-01");
+  ok(r1 && r1.titulo === "Fechamento de novembro pronto" && r1.url === "?acao=reuniao" && r2 === null && rj.titulo.includes("dezembro"), "dia 1: convite para a reunião do casal sobre o mês que acabou");
   ok(hojeBrasil(new Date("2026-11-17T02:30:00Z")) === "2026-11-16", "avisos: 23h30 de Brasília ainda é o dia anterior");
   ok(amanhaDe("2026-11-30") === "2026-12-01" && amanhaDe("2026-12-31") === "2027-01-01", "avisos: amanhã vira o mês e o ano");
   const F1 = "fam-1", F2 = "fam-2";

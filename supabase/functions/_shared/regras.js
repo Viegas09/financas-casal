@@ -2,7 +2,9 @@
 // Sem dependências: roda nas funções do Supabase (Deno) e nos testes (Node).
 
 export const PRECO = 19.9;
+export const PRECO_ANUAL = 199;
 export const TITULO = "Plinc Família";
+const ehAnual = (x) => x === "anual";
 export const DIA = 864e5;
 
 export const ehUUID = (s) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(s ?? ""));
@@ -49,8 +51,9 @@ export function mudancaPorPreapproval(pre, atual, agora = new Date()) {
   if (!pre || !atual || atual.status === "cortesia") return null;
   const mesma = !atual.mp_preapproval_id || atual.mp_preapproval_id === pre.id;
   if (pre.status === "authorized") {
-    // libera já: a 1ª cobrança acontece em até ~1 hora; o pagamento aprovado estende o prazo
-    const minimo = new Date(agora.getTime() + 2 * DIA);
+    // libera já: a 1ª cobrança acontece em até ~1 hora; o pagamento aprovado estende o prazo.
+    // Com mês grátis (indicação), a 1ª cobrança só vem depois de 1 mês: libera o mês inteiro.
+    const minimo = new Date(agora.getTime() + (pre.auto_recurring?.free_trial ? 31 : 2) * DIA);
     return { status: "ativa", mp_preapproval_id: pre.id, valido_ate: maior(atual.valido_ate, minimo).toISOString() };
   }
   if (!mesma) return null;   // avisos de uma assinatura antiga não mexem na atual
@@ -59,13 +62,13 @@ export function mudancaPorPreapproval(pre, atual, agora = new Date()) {
   return null;
 }
 
-/** Aviso de cobrança (authorized_payment): pagamento aprovado estende 1 mês (+1 dia de folga). */
+/** Aviso de cobrança (authorized_payment): pagamento aprovado estende 1 mês (plano anual: 12 meses) + 1 dia de folga. */
 export function mudancaPorPagamento(ap, atual) {
   if (!ap || !atual || atual.status === "cortesia") return null;
   const st = ap.payment?.status;
   if (st === "approved") {
     const base = new Date(ap.debit_date || ap.date_created || Date.now());
-    const ate = new Date(base); ate.setUTCMonth(ate.getUTCMonth() + 1); ate.setUTCDate(ate.getUTCDate() + 1);
+    const ate = new Date(base); ate.setUTCMonth(ate.getUTCMonth() + (ehAnual(atual.plano) ? 12 : 1)); ate.setUTCDate(ate.getUTCDate() + 1);
     return {
       status: atual.status === "cancelada" ? "cancelada" : "ativa",
       pago: true,
@@ -77,13 +80,18 @@ export function mudancaPorPagamento(ap, atual) {
   return null;
 }
 
-/** Corpo para criar a assinatura no Mercado Pago (o cliente conclui no checkout deles). */
-export function corpoPreapproval({ familiaId, email, appUrl }) {
+/** Corpo para criar a assinatura no Mercado Pago (o cliente conclui no checkout deles).
+ *  plano: "mensal" (R$ 19,90/mês) ou "anual" (R$ 199 a cada 12 meses). mesGratis: família indicada (1ª cobrança daqui a 1 mês). */
+export function corpoPreapproval({ familiaId, email, appUrl, plano = "mensal", mesGratis = false }) {
+  const anual = ehAnual(plano);
   return {
-    reason: TITULO,
+    reason: anual ? TITULO + " (anual)" : TITULO,
     external_reference: familiaId,
     payer_email: email,
-    auto_recurring: { frequency: 1, frequency_type: "months", transaction_amount: PRECO, currency_id: "BRL" },
+    auto_recurring: {
+      frequency: anual ? 12 : 1, frequency_type: "months", transaction_amount: anual ? PRECO_ANUAL : PRECO, currency_id: "BRL",
+      ...(mesGratis ? { free_trial: { frequency: 1, frequency_type: "months" } } : {})
+    },
     back_url: new URL("?assinatura=retorno", appUrl).toString(),
     status: "pending"
   };

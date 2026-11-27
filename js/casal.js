@@ -37,7 +37,8 @@ function acertoCasal(comp) {
       lanca(pagador, dono, i.valor);
     });
   });
-  gastosDoMes(comp).filter((g) => !g.cartao_id).forEach((g) => lanca(nomeDoMembro(g.created_by), g.responsavel, g.valor));
+  // gasto pessoal do outro chega sem quem lançou: foi pago pela própria pessoa
+  gastosDoMes(comp).filter((g) => !g.cartao_id).forEach((g) => lanca(g.oculto ? g.responsavel : nomeDoMembro(g.created_by), g.responsavel, g.valor));
 
   const rendaDe = (p) => soma(estado.rendas.filter((r) => r.ativa !== false && r.responsavel === p), (r) => r.valor);
   const rendas = P.map(rendaDe), totRenda = soma(rendas, (r) => r);

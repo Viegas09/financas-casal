@@ -299,8 +299,10 @@ function chipsCategorias(atual) {
 function abrirGasto(id, prefill = {}) {
   if (!estado.migracao2) { irPara("gastos"); return toast("Rode a migração 02 no Supabase primeiro"); }
   const f = $("#form-gasto");
+  const alvo = id ? estado.gastos.find((g) => g.id === id) : null;
+  if (alvo?.oculto) return toast(`Gasto pessoal de ${alvo.responsavel}: só quem lançou vê os detalhes.`);
   f.reset();
-  editandoGasto = id ? estado.gastos.find((g) => g.id === id) : null;
+  editandoGasto = alvo;
   $("#titulo-modal-gasto").textContent = editandoGasto ? "Editar gasto" : "Novo gasto";
   $("#btn-excluir-gasto").hidden = !editandoGasto;
   $("#explica-gasto").hidden = !!editandoGasto;
@@ -312,6 +314,7 @@ function abrirGasto(id, prefill = {}) {
   preencherFormas(g);
   f.elements.categoria.value = g.categoria || "";
   chipsCategorias(g.categoria);
+  if (typeof prepararExtrasGasto === "function") prepararExtrasGasto(editandoGasto);
   $("#modal-gasto").showModal();
   if (!editandoGasto) setTimeout(() => f.elements.valor.focus(), 250);
 }
@@ -339,6 +342,10 @@ async function salvarGasto(ev) {
     data: f.data.value, responsavel: f.responsavel.value, forma_pagamento: cartao ? "Cartão " + cartao.nome : forma || null
   };
   if (estado.migracao3) { dados.cartao_id = cartao ? cartao.id : null; dados.parcelas = cartao ? Number(f.parcelas.value) || 1 : 1; }
+  if (estado.migracao10 && !$("#lbl-pessoal").hidden) {
+    dados.pessoal = !!f.pessoal.checked;
+    if (dados.pessoal && !PESSOAS.includes(dados.responsavel)) dados.responsavel = meuNome();   // gasto pessoal é de alguém, não do "Casal"
+  }
   if (Number.isNaN(dados.valor) || !dados.valor) return toast("Informe o valor");
   if (!dados.categoria) {
     const ch = $("#chips-cat"); ch.classList.remove("erro"); void ch.offsetWidth; ch.classList.add("erro");

@@ -8,14 +8,19 @@
 async function carregar({ silencioso = false } = {}) {
   try {
     const opcional = (t, flag) => db.listar(t).catch((e) => { if (ehErroDeRede(e)) throw e; console.warn(t, e); estado[flag] = false; return []; });
-    estado.migracao2 = true; estado.migracao3 = true; estado.migracao6 = true;
-    const [contas, pagamentos, rendas, gastos, orcamentos, metas, aportes, cartoes, faturas_pagas, valores_mes] = await Promise.all([
+    estado.migracao2 = true; estado.migracao3 = true; estado.migracao6 = true; estado.migracao10 = true;
+    const [contas, pagamentos, rendas, gastos, orcamentos, metas, aportes, cartoes, faturas_pagas, valores_mes, mesadas, comentarios, pedidos, dividas, fechamentos, pessoaisDosOutros] = await Promise.all([
       db.listar("contas"), db.listar("pagamentos"), db.listar("rendas"),
       opcional("gastos", "migracao2"), opcional("orcamentos", "migracao2"),
       opcional("metas", "migracao3"), opcional("aportes", "migracao3"), opcional("cartoes", "migracao3"), opcional("faturas_pagas", "migracao3"),
-      opcional("valores_mes", "migracao6")
+      opcional("valores_mes", "migracao6"),
+      opcional("mesadas", "migracao10"), opcional("comentarios", "migracao10"), opcional("pedidos", "migracao10"),
+      opcional("dividas", "migracao10"), opcional("fechamentos", "migracao10"),
+      gastosPessoaisDosOutros()
     ]);
-    Object.assign(estado, { contas, pagamentos, rendas, gastos, orcamentos, metas, aportes, cartoes, faturas_pagas, valores_mes });
+    // gastos pessoais do outro: só valor/data/forma (para os totais e as faturas baterem), sem descrição nem categoria
+    gastos.push(...pessoaisDosOutros);
+    Object.assign(estado, { contas, pagamentos, rendas, gastos, orcamentos, metas, aportes, cartoes, faturas_pagas, valores_mes, mesadas, comentarios, pedidos, dividas, fechamentos });
     estado.migracao4 = DEMO ? true : contas.length ? "fim" in contas[0] : !(await sb.from("contas").select("fim").limit(1)).error;
     if (!DEMO && estado.familia) {
       const [mb, cv] = await Promise.all([db.listar("membros").catch(() => []), db.listar("convites").catch(() => [])]);
@@ -28,6 +33,7 @@ async function carregar({ silencioso = false } = {}) {
     render();
     renderCardAssinatura(); atualizarBannerAssinatura();
     esconderSplash();
+    if (typeof abrirAcaoDaUrl === "function") abrirAcaoDaUrl();
     if (!silencioso && precisaGuia()) setTimeout(abrirGuia, 400);
     else if (!silencioso && !lerPref("tutorial-visto", false)) setTimeout(() => abrirTutorial(0), 500);
     return true;
@@ -43,6 +49,15 @@ async function carregar({ silencioso = false } = {}) {
     return false;
   }
 }
+
+/** Gastos pessoais dos outros membros (função do banco, migração 10): viram linhas "Gasto pessoal" sem detalhes. */
+async function gastosPessoaisDosOutros() {
+  if (DEMO || !sb?.rpc) return [];
+  const { data, error } = await sb.rpc("gastos_pessoais_dos_outros");
+  if (error) { if (ehErroDeRede(error)) throw error; return []; }
+  return (data || []).map((g) => ({ ...g, descricao: "Gasto pessoal", categoria: CAT_PESSOAL, pessoal: true, oculto: true }));
+}
+const CAT_PESSOAL = "Pessoal";
 
 const pagamentoDe = (contaId, comp) => estado.pagamentos.find((p) => p.conta_id === contaId && p.competencia === comp);
 

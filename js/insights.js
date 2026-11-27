@@ -82,7 +82,15 @@ function saudeFinanceira(comp = estado.mes) {
       txt: `${pctDe(poupPct)} da renda vai para as metas` },
     { id: "controle", nome: "Orçamentos em dia", peso: 15, nota: orc.length ? (dentro.length / orc.length) * 100 : 50,
       txt: orc.length ? `${dentro.length} de ${orc.length} categorias dentro do limite` : "Sem limites de gasto cadastrados" }
-  ].map((p) => ({ ...p, nota: Math.round(p.nota) }));
+  ];
+  // dívidas com juros (migração 10): entram como pilar só para quem tem dívida em aberto
+  const ativas = estado.migracao10 && typeof dividasAtivas === "function" ? dividasAtivas() : [];
+  if (ativas.length) {
+    const jm = soma(ativas, (d) => (Number(d.saldo) * Number(d.juros_mes || 0)) / 100);
+    pilares.push({ id: "dividas", nome: "Juros de dívidas", peso: 20, nota: limitar(1 - jm / (n.renda * 0.05)) * 100,
+      txt: jm ? `${fmt(jm)} de juros por mês (${pctDe(jm / n.renda)} da renda)` : "Dívidas sem juros" });
+  }
+  pilares.forEach((p) => (p.nota = Math.round(p.nota)));
   const nota = Math.round(soma(pilares, (p) => p.nota * p.peso) / soma(pilares, (p) => p.peso));
   const faixa = nota >= 80 ? { cls: "good", txt: "Ótima" } : nota >= 60 ? { cls: "ok", txt: "Boa" } : nota >= 40 ? { cls: "warn", txt: "Atenção" } : { cls: "crit", txt: "Precisa de cuidado" };
   return { nota, faixa, pilares, numeros: n };
@@ -203,6 +211,17 @@ function gerarInsights(comp = estado.mes) {
       texto: `Cobre ${res.meses.toFixed(1).replace(".", ",")} meses de custos. Daqui para frente, o que sobrar pode ir para as outras metas.` });
   }
 
+  // 8b. Dívidas caras (plano de dívidas, migração 10)
+  if (atual && estado.migracao10 && typeof dividasAtivas === "function") {
+    const caras = dividasAtivas().filter((d) => Number(d.juros_mes) >= 5);
+    if (caras.length) {
+      const jm = soma(caras, (d) => (Number(d.saldo) * Number(d.juros_mes)) / 100);
+      add({ id: "dividas-caras", nivel: "crit", icone: "cartao", peso: jm * 10, titulo: `Dívidas caras: ${fmt(jm)} de juros por mês`,
+        texto: `${caras.map((d) => d.nome).join(", ")}. Quitar dívida com juros altos rende mais do que qualquer aplicação. Vejam a ordem para pagar.`,
+        ir: "dividas", rotulo: "Ver o plano" });
+    }
+  }
+
   // 9. Metas fora do ritmo (só no mês atual: o ritmo é o de agora)
   if (atual) estado.metas.filter((m) => m.ativa !== false).forEach((m) => {
     const im = infoMeta(m);
@@ -223,6 +242,15 @@ function gerarInsights(comp = estado.mes) {
   const ass = contasDoMes(comp).filter((c) => RE_ASSINATURA.test(semAcento(c.categoria + " " + c.nome)));
   if (ass.length >= 3) add({ id: "assinaturas", nivel: "dica", icone: "play", peso: soma(ass, (c) => c.valorMes), foco: false,
     titulo: `${ass.length} assinaturas somam ${fmt(soma(ass, (c) => c.valorMes))} por mês`, texto: `São ${fmt(soma(ass, (c) => c.valorMes) * 12)} por ano. Vale conferir se vocês usam todas.`, ir: "contas", rotulo: "Ver contas" });
+
+  // 10b. Próximos meses no vermelho (faturas e parcelas já compradas + o ritmo normal)
+  if (atual && n.renda) {
+    const neg = previsaoMeses(3).filter((p) => p.sobra < 0);
+    if (neg.length) add({ id: "previsao-negativa", nivel: "warn", icone: "calendario", peso: -neg[0].sobra,
+      titulo: `Em ${nomeMes(neg[0].comp, "mes")} deve faltar ${fmt(-neg[0].sobra)}`,
+      texto: "Somando contas fixas, faturas e parcelas que já foram compradas e os gastos no ritmo de sempre. Segurar o crédito agora alivia esse mês.",
+      ir: "diagnostico", rotulo: "Ver os próximos meses" });
+  }
 
   // 11. Lançamentos parados (sem dados recentes, a análise fica cega)
   if (atual && estado.migracao2 && estado.gastos.length) {
@@ -269,6 +297,38 @@ function fechamentoMes(comp = somaMes(estado.mes, -1)) {
   const s = saudeFinanceira(comp), sAntes = saudeFinanceira(somaMes(comp, -1));
   return { comp, gastos: n.gastos, varGastos: var_, fixas: n.fixas, sobra: n.sobraPrevista, aportes: n.aportes,
     nota: s?.nota ?? null, varNota: s && sAntes ? s.nota - sAntes.nota : null };
+}
+
+// ---------- Previsão dos próximos meses (dinheiro saindo da conta) ----------
+/** Para cada um dos próximos n meses: renda, contas fixas, faturas já comprometidas, gastos novos esperados e a sobra.
+ *  simulacao = { valor, parcelas }: uma compra no crédito feita hoje (para responder "posso parcelar isto?"). */
+function previsaoMeses(n = 3, simulacao = null) {
+  const atual = compDe(new Date());
+  const base = numerosDoMes(atual);
+  const media = base.mediaGastos ?? base.projGastos;
+  const meses = base.hist.length ? base.hist : [atual];
+  const gHist = meses.flatMap((m) => gastosDoMes(m)), totH = soma(gHist, (g) => g.valor);
+  const credito = typeof ehCredito === "function" ? ehCredito : () => false;
+  const partCred = totH ? soma(gHist.filter(credito), (g) => g.valor) / totH : 0;
+  const estimar = (c, m) => (c.aDefinir ? previsaoVariavel(c, m) : c.valorMes);
+  const r = [];
+  for (let i = 1; i <= n; i++) {
+    const m = somaMes(atual, i);
+    const fixas = soma(contasDoMes(m).filter((c) => !c.cartao_id), (c) => estimar(c, m));
+    let faturas = soma(faturasDoMes(m), (f) => soma(f.itens, (it) => {
+      if (it.tipo !== "conta" || !it.aDefinir) return it.valor;
+      const c = estado.contas.find((x) => x.id === it.id); return c ? previsaoVariavel(c, m) : 0;
+    }));
+    // crédito sem cartão cadastrado: paga no mês seguinte ao da compra
+    if (i === 1) faturas += soma(gastosDoMes(atual).filter((g) => credito(g) && !g.cartao_id), (g) => g.valor);
+    // gastos que ainda vão acontecer: Pix/débito do próprio mês + crédito do mês anterior (que vira fatura neste)
+    const credAnterior = i === 1 ? Math.max(0, base.projGastos - base.gastos) * partCred : media * partCred;
+    const novos = media * (1 - partCred) + credAnterior;
+    const sim = simulacao && simulacao.valor > 0 && i <= simulacao.parcelas ? simulacao.valor / simulacao.parcelas : 0;
+    const saidas = fixas + faturas + novos + sim;
+    r.push({ comp: m, renda: base.renda, fixas, faturas, novos, sim, saidas, sobra: base.renda ? base.renda - saidas : null });
+  }
+  return r;
 }
 
 // ================================================================
@@ -322,6 +382,7 @@ function renderDiagnostico() {
         <div class="meter-orc ${p.nota >= 70 ? "bom" : p.nota >= 40 ? "warn" : "crit"}"><span style="width:${Math.max(3, p.nota)}%"></span></div><small class="muted">${esc(p.txt)}</small></li>`).join("")}</ul>`
       : `<p class="muted">Cadastre as rendas em Mais → Rendas para o Plinc calcular a nota de saúde financeira de vocês.</p>`}
     </article>
+    ${comp === compDe(new Date()) && s ? `<article class="card" id="card-previsao">${htmlPrevisao()}</article>` : ""}
     ${focos.length ? `<article class="card"><h2>Seus focos em ${mes}</h2><ul class="lista-ins">${focos.map(itemInsight).join("")}</ul></article>` : ""}
     ${resto.length ? `<article class="card"><h2>${focos.length ? "O que mais o Plinc percebeu" : "O que o Plinc percebeu"}</h2><ul class="lista-ins">${resto.map(itemInsight).join("")}</ul></article>` : ""}
     ${perfil.length ? `<article class="card"><h2>Como vocês usam o dinheiro</h2><p class="muted pequeno">Últimos 3 meses de gastos.</p><ul class="lista-ins">${perfil.map((t) => itemInsight({ ...t, nivel: "perfil" })).join("")}</ul></article>` : ""}
@@ -333,3 +394,45 @@ function renderDiagnostico() {
     </div></article>` : ""}
     <p class="dica">Análise automática feita aqui no aparelho, com os dados que vocês lançaram. Quanto mais meses de histórico, mais precisa ela fica. Não é recomendação de investimento.</p>`;
 }
+
+let simulacaoCompra = null;
+function htmlPrevisao() {
+  const p = previsaoMeses(3, simulacaoCompra), sim = simulacaoCompra;
+  return `<h2>Próximos 3 meses</h2>
+    <p class="muted pequeno">Renda menos contas fixas, faturas e parcelas já compradas e os gastos no ritmo de sempre.</p>
+    <div class="prev-grade">${p.map((x) => `
+      <div class="prev-mes">
+        <small>${esc(nomeMes(x.comp, "mes").replace(/^./, (l) => l.toUpperCase()))}</small>
+        <b class="${x.sobra < 0 ? "crit" : x.sobra < x.renda * 0.1 ? "warn" : "bom"}">${x.sobra < 0 ? "−" : ""}${fmt(Math.abs(x.sobra))}</b>
+        <span class="muted">${x.sobra < 0 ? "faltam" : "sobram"}</span>
+        <div class="meter-orc ${x.sobra < 0 ? "crit" : x.sobra < x.renda * 0.1 ? "warn" : ""}" title="Quanto da renda já está comprometido"><span style="width:${Math.min(100, Math.round((x.saidas / Math.max(1, x.renda)) * 100))}%"></span></div>
+        <small class="muted">${Math.round((x.saidas / Math.max(1, x.renda)) * 100)}% da renda</small>
+        <ul class="prev-det">
+          <li><span>Contas fixas</span><span>${fmt(x.fixas)}</span></li>
+          <li><span>Faturas e parcelas</span><span>${fmt(x.faturas)}</span></li>
+          <li><span>Gastos do dia a dia</span><span>${fmt(x.novos)}</span></li>
+          ${x.sim ? `<li class="warn"><span>Compra simulada</span><span>${fmt(x.sim)}</span></li>` : ""}
+        </ul>
+      </div>`).join("")}</div>
+    <form class="simular" id="form-simular">
+      <b>Posso parcelar?</b>
+      <div class="linha">
+        <label>Valor da compra<span class="campo-rs"><span data-moeda>${esc(SIMBOLO)}</span><input name="valor" inputmode="decimal" placeholder="0,00" value="${sim ? paraCampo(sim.valor) : ""}" autocomplete="off"></span></label>
+        <label>Parcelas<select name="parcelas">${Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}"${sim && sim.parcelas === i + 1 ? " selected" : ""}>${i ? i + 1 + "x" : "À vista"}</option>`).join("")}</select></label>
+      </div>
+      <div class="modal-acoes"><span class="espaco"></span>${sim ? `<button type="button" class="btn btn-ghost" id="btn-limpar-sim">Limpar</button>` : ""}<button type="submit" class="btn btn-primary">Simular</button></div>
+      ${sim ? `<p class="pequeno ${p.some((x) => x.sobra < 0) ? "crit" : "bom"}">${p.some((x) => x.sobra < 0) ? "Com essa compra, algum mês fica no vermelho. Vale esperar ou parcelar em mais vezes." : "Cabe: nenhum dos próximos 3 meses fica no vermelho."}${sim.parcelas > 3 ? " As parcelas depois de 3 meses não aparecem aqui." : ""}</p>` : ""}
+    </form>`;
+}
+document.addEventListener("submit", (ev) => {
+  if (ev.target.id !== "form-simular") return;
+  ev.preventDefault();
+  const v = parseValor(ev.target.elements.valor.value);
+  if (!v) return toast("Informe o valor da compra");
+  simulacaoCompra = { valor: v, parcelas: Number(ev.target.elements.parcelas.value) || 1 };
+  $("#card-previsao").innerHTML = htmlPrevisao();
+});
+document.addEventListener("click", (ev) => {
+  if (ev.target.id !== "btn-limpar-sim") return;
+  simulacaoCompra = null; $("#card-previsao").innerHTML = htmlPrevisao();
+});

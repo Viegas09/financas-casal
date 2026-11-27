@@ -36,9 +36,9 @@ export async function processarAviso({ tipo, dataId, xSignature, xRequestId }, d
 /**
  * Pedido do app (pessoa logada): assinar ou cancelar.
  * deps: { usuario() → {id, email}|null, membro(userId) → {familia_id, papel}|null, lerAssinatura, gravarAssinatura,
- *         mp(caminho, {method, body}) → json, appUrl }
+ *         mp(caminho, {method, body}) → json, appUrl, indicada(familiaId) → boolean (opcional) }
  */
-export async function pedidoDoApp({ acao, email }, deps) {
+export async function pedidoDoApp({ acao, email, plano: plano_ }, deps) {
   const u = await deps.usuario();
   if (!u) return resposta(401, { erro: "Entre na sua conta de novo." });
   const m = await deps.membro(u.id);
@@ -51,10 +51,14 @@ export async function pedidoDoApp({ acao, email }, deps) {
     if (atual.status === "ativa" && atual.valido_ate && new Date(atual.valido_ate) > new Date()) return resposta(409, { erro: "Sua assinatura já está ativa." });
     const mail = String(email || u.email || "").trim().toLowerCase();
     if (!ehEmail(mail)) return resposta(400, { erro: "Confira o e-mail do pagamento." });
-    const pre = await deps.mp("/preapproval", { method: "POST", body: corpoPreapproval({ familiaId: m.familia_id, email: mail, appUrl: deps.appUrl }) });
+    const plano = plano_ === "anual" ? "anual" : "mensal";
+    if (plano === "anual" && !("plano" in atual)) return resposta(409, { erro: "O plano anual ainda não está ativo no servidor (migração 10)." });
+    // família que chegou por indicação e nunca pagou: 1º mês grátis
+    const mesGratis = !atual.pago && !!deps.indicada && !!(await deps.indicada(m.familia_id).catch(() => false));
+    const pre = await deps.mp("/preapproval", { method: "POST", body: corpoPreapproval({ familiaId: m.familia_id, email: mail, appUrl: deps.appUrl, plano, mesGratis }) });
     if (!pre?.init_point) return resposta(502, { erro: "O Mercado Pago não respondeu. Tente de novo em instantes." });
-    await deps.gravarAssinatura(m.familia_id, { mp_preapproval_id: pre.id, mp_email: mail });
-    return resposta(200, { url: pre.init_point });
+    await deps.gravarAssinatura(m.familia_id, { mp_preapproval_id: pre.id, mp_email: mail, ...("plano" in atual ? { plano } : {}) });
+    return resposta(200, { url: pre.init_point, mesGratis });
   }
 
   if (acao === "cancelar") {

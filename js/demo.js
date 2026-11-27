@@ -78,5 +78,13 @@ function dadosExemplo() {
     { id: uid(), descricao: "Salário", valor: 7500, responsavel: p1, ativa: true },
     { id: uid(), descricao: "Salário", valor: 6000, responsavel: p2, ativa: true }
   ];
-  return { contas, pagamentos, rendas, gastos, orcamentos, metas, aportes, cartoes, faturas_pagas };
+  // Juntos: um gasto pessoal, uma conversa, um pedido esperando resposta e a mesada de cada um
+  const presente = gastos.find((g) => g.descricao === "Presente" && g.data.slice(0, 7) === hoje.slice(0, 7));
+  if (presente) { presente.pessoal = true; presente.responsavel = p1; presente.created_by = null; }
+  const jantar = gastos.filter((g) => g.descricao === "Jantar fora").pop();
+  const agora = new Date().toISOString();
+  const comentarios = jantar ? [{ id: uid(), gasto_id: jantar.id, autor: p2, texto: "Valeu cada centavo, vamos voltar lá!", created_at: agora }, { id: uid(), gasto_id: jantar.id, autor: p2, reacao: "❤️", created_at: agora }] : [];
+  const pedidos = [{ id: uid(), descricao: "Tênis de corrida", valor: 380, autor: p2, motivo: "O meu está furando", status: "aberto", created_at: agora }];
+  const mesadas = [{ id: uid(), pessoa: p1, valor: 300 }, { id: uid(), pessoa: p2, valor: 300 }];
+  return { contas, pagamentos, rendas, gastos, orcamentos, metas, aportes, cartoes, faturas_pagas, comentarios, pedidos, mesadas, dividas: [], fechamentos: [] };
 }

@@ -17,7 +17,16 @@ async function carregarAssinatura() {
   }
   estado.migracao7 = true;
   estado.assinatura = data || null;
+  // indicações (migração 10): se a família chegou por indicação e quantas famílias ela já indicou
+  estado.indicacoes = [];
+  if (estado.assinatura && "plano" in estado.assinatura) {
+    const r = await sb.from("indicacoes").select("familia_origem,familia_nova,created_at");
+    if (!r.error) estado.indicacoes = r.data || [];
+  }
 }
+const familiaFoiIndicada = () => (estado.indicacoes || []).some((i) => i.familia_nova === estado.familia?.id);
+const indicacoesFeitas = () => (estado.indicacoes || []).filter((i) => i.familia_origem === estado.familia?.id).length;
+const linkIndicacao = () => (estado.familia?.codigo ? new URL("?indicacao=" + estado.familia.codigo, location.origin + location.pathname).toString() : null);
 
 const assinaturaLiberada = () => DEMO || !estado.assinatura || !!estado.assinatura.liberada;
 /** Família nova que ainda não pagou: mostra a tela de assinar em vez do app. */
@@ -44,6 +53,11 @@ function mostrarTelaAssinar({ voltar = false } = {}) {
   $("#assinar-nome").textContent = (estado.usuario?.nome || "").split(" ")[0];
   const f = $("#form-assinar");
   if (!f.elements.email.value) f.elements.email.value = estado.assinatura?.mp_email || estado.membro?.email || "";
+  // plano anual e mês grátis: só com a migração 10 no banco
+  const temPlanos = !!estado.assinatura && "plano" in estado.assinatura;
+  $("#planos-assinar").hidden = !temPlanos;
+  $("#assinar-preco").hidden = temPlanos;
+  $("#assinar-indicado").hidden = !(temPlanos && familiaFoiIndicada() && !estado.assinatura.pago);
 }
 
 async function mensagemDaFuncao(error) {
@@ -57,7 +71,8 @@ async function iniciarCheckout(ev) {
   const email = ($("#form-assinar").elements.email.value || "").trim();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { msg.textContent = "Confira o e-mail do pagamento."; return; }
   msg.textContent = "Abrindo o Mercado Pago…";
-  const { data, error } = await sb.functions.invoke("assinatura", { body: { acao: "assinar", email } });
+  const plano = $("#planos-assinar").hidden ? "mensal" : ($("#form-assinar").elements.plano.value || "mensal");
+  const { data, error } = await sb.functions.invoke("assinatura", { body: { acao: "assinar", email, plano } });
   if (error || !data?.url) { msg.textContent = error ? await mensagemDaFuncao(error) : "O Mercado Pago não respondeu. Tente de novo."; return; }
   abrirCheckout(data.url);
 }
@@ -105,7 +120,7 @@ function textoSituacao(a) {
   switch (a.status) {
     case "cortesia": return { t: "Cortesia", d: "Acesso completo, sem cobrança." };
     case "pendente": return { t: "Aguardando pagamento", d: "Assine para começar a lançar." };
-    case "ativa": return a.liberada ? { t: "Ativa", d: `${PRECO_TXT}/mês · próxima cobrança por volta de ${ate}.` } : { t: "Vencida", d: "Renove para voltar a lançar." };
+    case "ativa": return a.liberada ? { t: a.plano === "anual" ? "Ativa · plano anual" : "Ativa", d: `${a.plano === "anual" ? "R$ 199/ano" : PRECO_TXT + "/mês"} · próxima cobrança por volta de ${ate}.` } : { t: "Vencida", d: "Renove para voltar a lançar." };
     case "atrasada": case "pausada": return a.liberada ? { t: "Pagamento não confirmado", d: `O Mercado Pago está tentando cobrar de novo. Tudo liberado até ${tol}.` } : { t: "Vencida", d: "Renove para voltar a lançar." };
     case "cancelada": return a.liberada ? { t: "Cancelada", d: `Você usa normalmente até ${ate}.` } : { t: "Cancelada", d: "Assine de novo para voltar a lançar." };
     default: return { t: a.status, d: "" };
@@ -127,8 +142,22 @@ function renderCardAssinatura() {
       <div><small>Sua assinatura</small><h2>${esc(s.t)}</h2></div>
     </div>
     <p class="muted">${esc(s.d)}</p>
-    ${podeAssinar ? `<button type="button" class="btn btn-primary btn-bloco" data-acao="renovar-assinatura">${a.status === "pendente" ? "Assinar" : "Assinar de novo"} · ${PRECO_TXT}/mês</button>` : ""}
-    ${podeCancelar ? `<button type="button" class="btn-link perigo" data-acao="cancelar-assinatura">Cancelar assinatura</button>` : ""}`;
+    ${podeAssinar ? `<button type="button" class="btn btn-primary btn-bloco" data-acao="renovar-assinatura">${a.status === "pendente" ? "Assinar" : "Assinar de novo"} · ${"plano" in a ? "a partir de R$ 16,58/mês" : PRECO_TXT + "/mês"}</button>` : ""}
+    ${podeCancelar ? `<button type="button" class="btn-link perigo" data-acao="cancelar-assinatura">Cancelar assinatura</button>` : ""}
+    ${linkIndicacao() && "plano" in a ? `<div class="indicar">
+      <b>Indique um casal</b>
+      <span class="muted pequeno">Quem entrar pelo seu link ganha o 1º mês grátis.${indicacoesFeitas() ? ` Vocês já indicaram ${indicacoesFeitas()} ${indicacoesFeitas() > 1 ? "famílias" : "família"} 💙` : ""}</span>
+      <button type="button" class="btn btn-ghost btn-bloco" data-acao="indicar">Compartilhar meu link</button>
+    </div>` : ""}`;
+}
+
+async function compartilharIndicacao() {
+  const url = linkIndicacao(); if (!url) return;
+  const texto = "Eu e minha família organizamos o dinheiro no Plinc. Entrando por este link, vocês ganham o primeiro mês grátis:";
+  try {
+    if (navigator.share) await navigator.share({ title: "Plinc", text: texto, url });
+    else { await navigator.clipboard.writeText(texto + " " + url); toast("Link copiado ✓"); }
+  } catch (e) { if (e?.name !== "AbortError") { try { await navigator.clipboard.writeText(url); toast("Link copiado ✓"); } catch { toast(url); } } }
 }
 
 async function cancelarAssinatura() {
@@ -152,9 +181,10 @@ function ligarAssinatura() {
     cacheLocal.limpar(); desligarAoVivo(); sb.auth.signOut(); mostrarLogin();
   });
   document.addEventListener("click", (ev) => {
-    const t = ev.target.closest("[data-acao=renovar-assinatura],[data-acao=cancelar-assinatura]");
+    const t = ev.target.closest("[data-acao=renovar-assinatura],[data-acao=cancelar-assinatura],[data-acao=indicar]");
     if (!t) return;
-    if (t.dataset.acao === "renovar-assinatura") renovarAssinatura();
+    if (t.dataset.acao === "indicar") compartilharIndicacao();
+    else if (t.dataset.acao === "renovar-assinatura") renovarAssinatura();
     else travar(cancelarAssinatura)(ev);
   });
 }

@@ -232,6 +232,54 @@ const dup09 = await tenta(() => exec(fs.readFileSync(R + "migracao-09-moeda.sql"
 ok(!dup09, "09: rodar de novo é seguro " + (dup09 || ""));
 await q(`update familias set moeda = 'BRL'`);
 
+// ---- migração 10: recursos do casal ----
+await exec(`alter table gastos add column if not exists parcelas smallint not null default 1`);   // já existe em produção (migração 03)
+await exec(fs.readFileSync(R + "migracao-10-casal.sql", "utf8"));
+await exec(`grant all on all tables in schema public to authenticated;`);
+await como(vini.id, () => q(`insert into gastos (descricao, valor, categoria, responsavel, pessoal) values ('Presente surpresa', 250, 'Compras', 'Vinícius', true)`));
+const vMeus = await como(vini.id, () => q(`select descricao from gastos where pessoal`));
+const mVe = await como(marcela.id, () => q(`select descricao from gastos where descricao = 'Presente surpresa'`));
+const mTotais = await como(marcela.id, () => q(`select * from gastos_pessoais_dos_outros()`));
+ok(vMeus.length === 1 && mVe.length === 0, "10: gasto pessoal: quem lançou vê, o outro não vê a descrição");
+ok(mTotais.length === 1 && Number(mTotais[0].valor) === 250 && !("descricao" in mTotais[0]) && !("categoria" in mTotais[0]), "10: o outro recebe só valor/data/forma para os totais");
+ok((await como(vini.id, () => q(`select * from gastos_pessoais_dos_outros()`))).length === 0, "10: os próprios gastos pessoais não vêm repetidos nos totais");
+ok((await como(marcela.id, () => q(`update gastos set valor = 1 where descricao = 'Presente surpresa' returning id`))).length === 0
+  && (await como(marcela.id, () => q(`delete from gastos where descricao = 'Presente surpresa' returning id`))).length === 0, "10: o outro não altera nem apaga gasto pessoal");
+ok((await como(marcela.id, () => q(`select count(*) n from gastos where not pessoal`)))[0].n > 0, "10: gastos comuns continuam visíveis para os dois");
+const gMercado = (await q(`select id from gastos where descricao = 'Mercado' limit 1`))[0].id;
+const gPessoal = (await q(`select id from gastos where descricao = 'Presente surpresa'`))[0].id;
+await como(marcela.id, () => q(`insert into comentarios (gasto_id, autor, texto) values ($1, 'Marcela', 'Foi a compra do mês?')`, [gMercado]));
+ok((await como(vini.id, () => q(`select texto from comentarios`)))[0]?.texto === "Foi a compra do mês?", "10: comentário no gasto aparece para o casal");
+ok(!!(await tenta(() => como(marcela.id, () => q(`insert into comentarios (gasto_id, autor, reacao) values ($1, 'Marcela', '👀')`, [gPessoal])))), "10: não dá para comentar gasto pessoal do outro");
+ok((await como(bia.id, () => q(`select count(*) n from comentarios`)))[0].n == 0, "10: outra família não vê os comentários");
+await como(vini.id, () => q(`insert into pedidos (descricao, valor, autor) values ('Fone novo', 600, 'Vinícius')`));
+ok((await como(marcela.id, () => q(`update pedidos set status = 'aprovado', respondido_por = 'Marcela' returning status`)))[0]?.status === "aprovado", "10: o outro responde o pedido");
+await como(vini.id, () => q(`insert into dividas (nome, saldo, juros_mes) values ('Rotativo', 2000, 12.5)`));
+await como(vini.id, () => q(`insert into mesadas (pessoa, valor) values ('Vinícius', 300), ('Marcela', 300)`));
+await como(vini.id, () => q(`insert into fechamentos (competencia, nota, confirmados) values ('2026-10-01', 72, '{Vinícius}')`));
+ok((await como(marcela.id, () => q(`update fechamentos set confirmados = array_append(confirmados, 'Marcela') returning confirmados`)))[0]?.confirmados.length === 2, "10: os dois confirmam o fechamento do mês");
+ok(!!(await tenta(() => como(vini.id, () => q(`insert into fechamentos (competencia) values ('2026-10-01')`)))), "10: um fechamento por mês");
+ok((await como(bia.id, () => q(`select (select count(*) from dividas) + (select count(*) from mesadas) + (select count(*) from pedidos) + (select count(*) from fechamentos) n`)))[0].n == 0, "10: outra família não vê dívidas, mesadas, pedidos nem fechamentos");
+ok(!!(await tenta(() => comoBia(() => q(`insert into dividas (nome, saldo) values ('X', 10)`)))), "10: sem assinatura em dia, não cria dívida (só consulta)");
+ok((await como(vini.id, () => q(`select minha_assinatura() a`)))[0].a.plano === "mensal", "10: assinatura informa o plano (mensal por padrão)");
+const codVini = (await q(`select codigo from familias where id = (select familia_id from membros where user_id = $1)`, [vini.id]))[0].codigo;
+ok(/^[0-9A-F]{6}$/.test(codVini) && (await q(`select count(*) n from familias where codigo is null`))[0].n == 0, "10: cada família ganhou um código de indicação: " + codVini);
+const [ind] = await q(`insert into auth.users (email, raw_user_meta_data) values ('indicado@x.com', $1) returning id`, [JSON.stringify({ nome: "Caio", indicacao: codVini.toLowerCase() })]);
+const fInd = (await q(`select familia_id from membros where user_id=$1`, [ind.id]))[0].familia_id;
+const linhaInd = (await q(`select * from indicacoes where familia_nova = $1`, [fInd]))[0];
+ok(!!linhaInd && (await q(`select status from assinaturas where familia_id=$1`, [fInd]))[0].status === "pendente", "10: quem se cadastra pelo link fica ligado a quem indicou (e paga normalmente)");
+ok((await como(vini.id, () => q(`select count(*) n from indicacoes`)))[0].n == 1 && !!(await tenta(() => como(vini.id, () => q(`insert into indicacoes (familia_origem, familia_nova) values ($1, $1)`, [fInd])))), "10: a família vê as indicações e não consegue inventar uma");
+const [semInd] = await q(`insert into auth.users (email, raw_user_meta_data) values ('codigoerrado@x.com', '{"indicacao":"ZZZZZZ"}') returning id`);
+ok(!!(await q(`select familia_id from membros where user_id=$1`, [semInd.id]))[0], "10: código errado não atrapalha o cadastro");
+const dup10 = await tenta(() => exec(fs.readFileSync(R + "migracao-10-casal.sql", "utf8")));
+ok(!dup10 && (await q(`select count(*) n from dividas`))[0].n == 1 && (await q(`select codigo from familias where codigo = $1`, [codVini])).length === 1, "10: rodar de novo é seguro (mantém dados e códigos) " + (dup10 || ""));
+await exec(fs.readFileSync(R + "migracao-10-desfazer.sql", "utf8"));
+ok((await q(`select to_regclass('public.dividas') t`))[0].t === null && (await como(marcela.id, () => q(`select count(*) n from gastos where descricao = 'Presente surpresa'`)))[0].n == 1, "10 DESFAZER: tabelas removidas e gastos pessoais voltam a aparecer para a família");
+await exec(fs.readFileSync(R + "migracao-10-casal.sql", "utf8"));
+await exec(fs.readFileSync(R + "migracao-10-desfazer.sql", "utf8"));
+ok(true, "10: aplica de novo depois de desfazer");
+await q(`delete from gastos where descricao = 'Presente surpresa'`);
+
 // desfazer 07
 await exec(fs.readFileSync(R + "migracao-07-desfazer.sql", "utf8"));
 ok(!!(await tenta(() => q(`insert into auth.users (email) values ('outro@x.com')`))), "07 DESFAZER: cadastro volta a ser só por convite");

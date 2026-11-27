@@ -77,3 +77,8 @@ export async function rest(caminho, { method = "GET", body, prefer } = {}) {
   if (!r.ok) throw new Error(`banco ${method} ${caminho.split("?")[0]}: ${r.status} ${(await r.text()).slice(0, 200)}`);
   return r.status === 204 ? null : r.json().catch(() => null);
 }
+
+/** A família chegou pelo link de indicação de outra? (tabela indicacoes, migração 10) */
+export async function familiaIndicada(familiaId) {
+  try { return ((await rest(`indicacoes?familia_nova=eq.${familiaId}&select=id`)) || []).length > 0; } catch { return false; }
+}

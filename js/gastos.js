@@ -293,7 +293,7 @@ function renderExtrato(gastos) {
     <article class="card card-lista"><ul class="lista-cadastro">${gr.itens.map((g) => `
       <li class="swipe" data-swipe="gasto" data-id="${g.id}">${ACAO_EXCLUIR()}<button class="item" data-editar-gasto="${g.id}">
         <span class="bola-cat">${svg(iconeDe(g.categoria, g.descricao))}</span>
-        <div><div class="nome">${esc(g.descricao)}</div><div class="meta">${esc(g.categoria)} · ${esc(g.responsavel)}${metaPagamento(g)}${g.parcelas > 1 ? ` · ${g.parcelas}x` : ""}</div></div>
+        <div><div class="nome">${esc(g.descricao)}</div><div class="meta">${esc(g.categoria)} · ${esc(g.responsavel)}${metaPagamento(g)}${g.parcelas > 1 ? ` · ${g.parcelas}x` : ""}${typeof seloJuntos === "function" ? seloJuntos(g) : ""}</div></div>
         <span class="dir"><span class="valor">−${fmt(g.valor)}</span>${seloGasto(sit.get(g.id), g)}</span><span class="seta">›</span>
       </button></li>`).join("")}</ul></article>`).join("") + `<p class="dica">Arraste um gasto para a esquerda para excluir.</p>`
     : gastos.length && filtroPagGasto === "apagar" ? `<article class="card card-lista"><ul class="lista-cadastro">${vazio("festa", "Nada a pagar", "Tudo o que foi gasto neste mês já saiu da conta ou está em fatura paga.")}</ul></article>`
