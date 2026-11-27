@@ -680,6 +680,26 @@ const futuro = (d) => new Date(Date.now() + d * 864e5).toISOString();
   await p.context().close();
 }
 
+// ================= DIAGNÓSTICO DO PLINC (insights) =================
+{
+  const p = await pagina();
+  ok(await p.isVisible("#card-diagnostico"), "diagnóstico: cartão aparece no Início");
+  ok(/\d/.test(await p.innerText("#card-diagnostico .nota-anel")), "diagnóstico: mostra a nota de saúde financeira");
+  await p.click('#card-diagnostico [data-ir="diagnostico"]'); await p.waitForTimeout(250);
+  ok(await p.isVisible("#aba-diagnostico"), "diagnóstico: abre a tela completa");
+  const txt = await p.innerText("#diagnostico");
+  ok(/Sobra no fim do mês/.test(txt) && /Reserva de emergência/.test(txt), "diagnóstico: mostra os pilares da nota");
+  ok(/Como vocês usam o dinheiro/.test(txt) && /Fechamento de/.test(txt), "diagnóstico: mostra o perfil e o fechamento do mês anterior");
+  ok(await p.evaluate(() => gerarInsights(estado.mes).every((i) => ["crit", "warn", "dica", "good"].includes(i.nivel) && i.titulo && i.texto)), "diagnóstico: todos os insights têm nível, título e texto");
+  const comFiltro = await p.$("#diagnostico [data-filtrar-cat]");
+  if (comFiltro) { await comFiltro.click(); await p.waitForTimeout(250); ok(await p.isVisible("#aba-gastos"), "diagnóstico: botão do insight leva aos gastos da categoria"); }
+  await p.click("#mes-proximo"); await p.waitForTimeout(200);
+  ok(await p.isHidden("#card-diagnostico"), "diagnóstico: some em mês futuro");
+  await p.evaluate(() => { estado.rendas = []; render(); }); await p.click("#mes-anterior"); await p.waitForTimeout(200);
+  ok(/Cadastre as rendas/.test(await p.innerText("#card-diagnostico")), "diagnóstico: sem renda, pede para cadastrar");
+  ok(p.erros.length === 0, "diagnóstico: sem erro de JavaScript");
+}
+
 await browser.close();
 console.log(falhas ? `\n${falhas} FALHA(S) nas telas` : "\nTelas: tudo certo");
 process.exit(falhas ? 1 : 0);

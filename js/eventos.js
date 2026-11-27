@@ -18,7 +18,7 @@ let abaAtual = "inicio";
 let cadastroAtual = "contas";
 function irPara(aba) {
   abaAtual = aba;
-  const naAba = aba === "perfil" ? "mais" : aba;   // perfil fica "dentro" de Mais
+  const naAba = aba === "perfil" ? "mais" : aba === "diagnostico" ? "inicio" : aba;   // perfil fica "dentro" de Mais; diagnóstico, do Início
   $$(".tabbar button").forEach((x) => x.setAttribute("aria-selected", x.dataset.aba === naAba));
   $$(".aba").forEach((a) => (a.hidden = a.id !== "aba-" + aba));
   window.scrollTo({ top: 0 });
