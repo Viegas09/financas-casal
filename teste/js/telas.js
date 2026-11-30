@@ -31,6 +31,7 @@ function render() {
   if (typeof renderDiagnostico === "function") { renderCardDiagnostico(); renderDiagnostico(); }
   if (typeof renderJuntos === "function") { renderCardJuntos(); renderJuntos(); }
   if (typeof renderDividas === "function") renderDividas();
+  if (typeof renderFacil === "function") renderFacil();
 }
 
 let totalAnterior = null;
@@ -71,7 +72,7 @@ function renderHero(lista) {
       <div><small>Falta pagar</small><b>${fmt(fixas - pago)}</b></div>
     </div>`}
     <div class="renda-linha">${renda
-      ? `<span><b>${pctRenda}%</b> da renda</span><span>Sobram ${fmt(renda - total)}</span>`
+      ? `<span><b>${pctRenda}%</b> da renda</span><span>${linhaAindaDa(renda - total)}</span>`
       : `<span>Cadastre as rendas em Mais → Rendas para ver quanto sobra</span>`}</div>`;
   // anima o arco e o número
   requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -79,6 +80,14 @@ function renderHero(lista) {
   }));
   if (!ocultar && totalAnterior !== null && totalAnterior !== total) contarAte($("#hero-total"), totalAnterior, total);
   totalAnterior = total;
+}
+
+/** "Ainda dá para gastar" no mês atual (com o valor por dia); nos outros meses, quanto sobrou ou faltou. */
+function linhaAindaDa(sobra) {
+  if (estado.mes !== compDe(new Date())) return sobra >= 0 ? `Sobraram ${fmt(sobra)}` : `Faltaram ${fmt(-sobra)}`;
+  if (sobra < 0) return `Passou ${fmt(-sobra)} da renda`;
+  const dias = diasRestantesNoMes();
+  return `Ainda dá para gastar ${fmt(sobra)}${dias ? ` · ${fmt(sobra / dias)}/dia` : ""}`;
 }
 
 function contarAte(el, de, ate) {

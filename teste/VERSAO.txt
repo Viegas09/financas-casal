@@ -1,1 +1,1 @@
-versão: 73ee7ef Juntos, dívidas, previsão de 3 meses, lançamento rápido, plano anual e indicação
+versão: 7ec46c5 Usabilidade: novo gasto em dois toques, botão +, Início enxuto, primeiros passos, dicas, Mais com recursos, faixa do mês

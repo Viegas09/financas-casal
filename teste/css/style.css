@@ -1113,3 +1113,63 @@ button.saudacao:active .avatar { transform: scale(.94); }
 #aba-dividas h3 { margin-top: 14px; margin-bottom: 8px; }
 #aba-dividas .segmento { margin: 0; }
 .simular .good, .card .good { color: var(--good); }
+
+/* ---------- Usabilidade (facil.js) ---------- */
+/* novo gasto: resumo das escolhas + detalhes recolhidos */
+.resumo-gasto { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 12px 14px; border-radius: 14px; border: 1px dashed var(--border); background: none; color: var(--text); font: inherit; font-size: 14px; cursor: pointer; text-align: left; }
+.resumo-gasto #resumo-gasto-txt { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.resumo-mais { color: var(--accent); font-weight: 600; white-space: nowrap; flex: none; }
+.resumo-mais::after { content: " ▾"; }
+.resumo-gasto.aberto .resumo-mais::after { content: " ▴"; }
+.gasto-detalhes { display: grid; gap: 14px; }
+.campo-chips { display: grid; gap: 6px; }
+.rotulo-campo { font-size: 14px; font-weight: 600; color: var(--text-2); }
+.chips-opcoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip-op { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.chip-op .ic, .chip-op svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.chip-op.ativo { background: var(--accent); border-color: var(--accent); color: #fff; }
+/* botão + flutuante */
+.fab { position: fixed; right: 18px; bottom: calc(var(--tabbar-h) + var(--safe-b) + 16px); z-index: 25; width: 56px; height: 56px; border-radius: 50%; border: 0; background: var(--accent); color: #fff; display: grid; place-items: center; box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 45%, transparent); cursor: pointer; }
+.fab svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.fab[hidden] { display: none; }
+.fab:active { transform: scale(.94); }
+.aba { padding-bottom: 72px; }
+@media (min-width: 900px) { .fab { bottom: 28px; right: 28px; } }
+/* faixa "você está vendo outro mês" */
+.faixa-mes { position: sticky; top: calc(58px + var(--safe-t)); z-index: 19; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 12px; padding: 8px 12px; border-radius: 12px; background: var(--accent); color: #fff; font-size: 13px; }
+.faixa-mes button { background: #fff; color: var(--accent); border: 0; border-radius: 999px; padding: 6px 12px; font: inherit; font-weight: 700; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.faixa-mes[hidden] { display: none; }
+/* primeiros passos */
+.primeiros-passos { display: grid; gap: 8px; }
+.pp-barra { height: 6px; border-radius: 3px; background: var(--neutral-bg); overflow: hidden; }
+.pp-barra span { display: block; height: 100%; background: var(--good); border-radius: 3px; transition: width .3s; }
+.pp-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.pp-lista button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 4px; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; min-height: 48px; }
+.pp-lista button:disabled { cursor: default; }
+.pp-check { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--border); display: grid; place-items: center; font-size: 13px; font-weight: 700; }
+.pp-lista .feito .pp-check { background: var(--good); border-color: var(--good); color: #fff; }
+.pp-txt { flex: 1; display: grid; gap: 1px; }
+.pp-txt b { font-size: 14px; }
+.pp-txt small { font-size: 13px; color: var(--text-2); }
+.pp-lista .feito .pp-txt b { text-decoration: line-through; color: var(--text-3); }
+/* dica na primeira visita da tela */
+.dica-tela { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 12px; padding: 12px 14px; border-radius: 14px; background: var(--accent-soft); color: var(--text); font-size: 14px; line-height: 1.4; }
+.dica-tela span:nth-child(2) { flex: 1; }
+.dica-tela button { flex: none; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; padding: 0 2px; }
+/* diagnóstico compacto no Início */
+.diag-compacto { width: 100%; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; padding: 0; }
+.diag-compacto small { font-size: 13px; }
+.diag-foco { font-size: 15px; line-height: 1.3; }
+.diag-foco.nivel-crit { color: var(--crit); }
+.diag-compacto .nota-anel { flex: none; }
+.diag-compacto .seta { color: var(--text-3); font-size: 20px; }
+/* aba Mais: recursos em destaque */
+.titulo-secao { font-size: 18px; margin: 18px 4px 10px; }
+.recursos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; }
+.recurso { display: grid; justify-items: start; gap: 4px; padding: 14px; border-radius: 18px; border: 0; background: var(--surface); color: inherit; font: inherit; text-align: left; cursor: pointer; box-shadow: var(--shadow); min-height: 112px; }
+.recurso.largo { grid-column: 1 / -1; min-height: 0; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; }
+.recurso.largo .bola-cat { grid-row: span 2; }
+.recurso b { font-size: 15px; }
+.recurso small { font-size: 13px; color: var(--text-2); line-height: 1.3; }
+/* leitura: nada menor que 12px nos textos de apoio */
+.ins-txt span, .muted.pequeno, .pequeno { font-size: max(13px, 1em); }

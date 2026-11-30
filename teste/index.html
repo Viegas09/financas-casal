@@ -58,7 +58,7 @@
       .splash.saindo .splash-logo { transform: none; }
     }
   </style>
-  <link rel="stylesheet" href="css/style.css?v=202611272000" />
+  <link rel="stylesheet" href="css/style.css?v=202611301600" />
 </head>
 <body>
   <div id="splash" class="splash" aria-hidden="true">
@@ -161,6 +161,7 @@
         <button class="btn-ajuda" id="btn-ajuda" aria-label="Tutorial do app" title="Como usar o app">?</button>
       </div>
     </header>
+    <div class="faixa-mes" id="faixa-mes" hidden role="status"><span>Você está vendo <b id="faixa-mes-nome"></b></span><button type="button" data-acao="mes-hoje">Voltar para hoje</button></div>
     <div id="banner-demo" class="banner" hidden>VERSÃO DE TESTE · dados de exemplo, só neste celular</div>
     <div id="banner-offline" class="banner offline" role="status" hidden></div>
     <div id="banner-assinatura" class="banner" role="status" hidden></div>
@@ -169,6 +170,7 @@
       <!-- ---------- INÍCIO ---------- -->
       <section id="aba-inicio" class="aba">
         <div class="hero" id="hero"></div>
+        <article class="card primeiros-passos" id="primeiros-passos" hidden></article>
         <div class="atalhos">
           <button data-acao="novo-gasto"><span class="bola"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.5 11h11L21 7H6.5"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg></span>Novo gasto</button>
           <button data-ir="contas"><span class="bola"><svg viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg></span>Pagar conta</button>
@@ -184,16 +186,13 @@
         <div class="grade-inicio">
           <article class="card">
             <div class="card-topo">
-              <h2>Próximas contas</h2>
+              <h2>Para pagar</h2>
               <button class="btn-link" data-ir="contas">Ver todas</button>
             </div>
             <ul class="lista-contas" id="lista-proximas"></ul>
           </article>
 
         </div>
-        <article class="card por-forma" id="por-forma" hidden></article>
-        <article class="card card-proximo-mes" id="proximo-mes" hidden></article>
-        <article class="card acerto-casal" id="acerto-casal" hidden></article>
       </section>
 
       <!-- ---------- CONTAS DO MÊS ---------- -->
@@ -238,6 +237,8 @@
         <div class="painel-gastos" data-painel="orcamento">
           <div class="resumo-orc" id="resumo-orc"></div>
           <div class="card credito-mes" id="credito-mes" hidden></div>
+          <article class="card por-forma" id="por-forma" hidden></article>
+          <article class="card card-proximo-mes" id="proximo-mes" hidden></article>
           <article class="card card-lista"><ul class="lista-orc" id="lista-orc"></ul></article>
         </div>
         <div class="painel-gastos" data-painel="extrato" hidden>
@@ -310,6 +311,7 @@
           <p class="subtitulo-aba">A reunião do mês, os pedidos de compra e a mesada de cada um.</p>
         </div>
         <div id="juntos"></div>
+        <article class="card acerto-casal" id="acerto-casal" hidden></article>
       </section>
 
       <!-- ---------- DÍVIDAS ---------- -->
@@ -329,6 +331,14 @@
           <span class="pa-txt"><b id="perfil-atalho-nome"></b><small>Meu perfil, família e assinatura</small></span>
           <span class="seta">›</span>
         </button>
+        <h2 class="titulo-secao">O que o Plinc faz por vocês</h2>
+        <div class="recursos" id="recursos">
+          <button type="button" class="recurso" data-ir="diagnostico"><span class="bola-cat" data-icone="grafico"></span><b>Diagnóstico</b><small>Nota, focos e previsão</small></button>
+          <button type="button" class="recurso" data-ir="casal"><span class="bola-cat" data-icone="festa"></span><b>Juntos</b><small>Reunião, pedidos e mesada</small></button>
+          <button type="button" class="recurso" data-ir="dividas"><span class="bola-cat" data-icone="cartao"></span><b>Dívidas</b><small>Ordem para pagar</small></button>
+          <button type="button" class="recurso" data-ir="analises"><span class="bola-cat" data-icone="lista"></span><b>Análises</b><small>Gráficos de 6 meses</small></button>
+          <button type="button" class="recurso largo" data-acao="importar"><span class="bola-cat" data-icone="etiqueta"></span><b>Importar extrato do banco</b><small>Traga os gastos do mês de uma vez</small></button>
+        </div>
         <div class="titulo-aba">
           <div class="titulo-linha"><h1>Cadastros</h1><button class="btn-add" id="btn-add-cadastro" aria-label="Adicionar">+</button></div>
           <div class="segmento" id="seg-cadastro" role="group" aria-label="Escolher cadastro">
@@ -355,11 +365,6 @@
         <article class="card card-lista menu">
           <button class="menu-item" data-acao="guia"><span>Configuração inicial</span><span class="seta">›</span></button>
           <button class="menu-item" data-acao="tutorial"><span>Tutorial do app</span><span class="seta">›</span></button>
-          <button class="menu-item" data-acao="importar"><span>Importar extrato do banco</span><span class="seta">›</span></button>
-          <button class="menu-item" data-ir="diagnostico"><span>Diagnóstico do Plinc</span><span class="seta">›</span></button>
-          <button class="menu-item" data-ir="casal" id="menu-juntos"><span>Juntos: reunião, pedidos e mesadas</span><span class="seta">›</span></button>
-          <button class="menu-item" data-ir="dividas" id="menu-dividas"><span>Plano para sair das dívidas</span><span class="seta">›</span></button>
-          <button class="menu-item" data-ir="analises"><span>Análises e gráficos</span><span class="seta">›</span></button>
           <button class="menu-item" id="btn-calendario"><span>Lembretes no calendário</span><span class="seta">›</span></button>
           <button class="menu-item" id="btn-exportar"><span>Exportar tudo em CSV</span><span class="seta">›</span></button>
         </article>
@@ -392,6 +397,7 @@
 
 
     <!-- Barra de abas -->
+    <button type="button" class="fab" id="fab-gasto" data-acao="novo-gasto" aria-label="Lançar gasto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
     <nav class="tabbar" role="tablist" aria-label="Navegação">
       <button role="tab" data-aba="inicio" aria-selected="true">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
@@ -522,26 +528,25 @@
       </label>
       <div class="chips-cat" id="chips-cat" role="group" aria-label="Categoria"></div>
       <input type="hidden" name="categoria" required />
-      <div class="linha">
-        <label>Data
-          <input name="data" type="date" required />
-        </label>
-        <label>Quem pagou
-          <select name="responsavel" id="sel-responsavel-gasto"></select>
-        </label>
-      </div>
-      <div class="linha">
-        <label>Pagamento
-          <select name="forma" id="sel-forma-gasto"></select>
-        </label>
-        <label id="lbl-parcelas" hidden>Parcelas
-          <select name="parcelas" id="sel-parcelas"></select>
-        </label>
-      </div>
+      <button type="button" class="resumo-gasto" id="resumo-gasto" aria-expanded="false" aria-controls="gasto-detalhes">
+        <span id="resumo-gasto-txt"></span><span class="resumo-mais">Mais detalhes</span>
+      </button>
+      <div class="gasto-detalhes" id="gasto-detalhes" hidden>
+      <label>Data
+        <input name="data" type="date" required />
+      </label>
+      <div class="campo-chips"><span class="rotulo-campo" id="rot-resp">Quem pagou</span><div class="chips-opcoes" id="chips-resp" role="radiogroup" aria-labelledby="rot-resp"></div></div>
+      <select name="responsavel" id="sel-responsavel-gasto" hidden aria-hidden="true" tabindex="-1"></select>
+      <div class="campo-chips"><span class="rotulo-campo" id="rot-forma">Pagamento</span><div class="chips-opcoes" id="chips-forma" role="radiogroup" aria-labelledby="rot-forma"></div></div>
+      <select name="forma" id="sel-forma-gasto" hidden aria-hidden="true" tabindex="-1"></select>
+      <label id="lbl-parcelas" hidden>Parcelas
+        <select name="parcelas" id="sel-parcelas"></select>
+      </label>
       <label class="check-pessoal" id="lbl-pessoal" hidden>
         <input type="checkbox" name="pessoal" />
         <span><b>Gasto pessoal</b><small>Só você vê a descrição e a categoria. Quem divide a conta com você vê só o valor, para os totais baterem.</small></span>
       </label>
+      </div>
       <div class="modal-acoes">
         <button type="button" class="btn btn-perigo" id="btn-excluir-gasto" hidden>Excluir</button>
         <span class="espaco"></span>
@@ -1031,34 +1036,35 @@
   <div id="toast" class="toast" role="status" hidden></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/config.js?v=202611272000"></script>
-  <script src="js/nucleo.js?v=202611272000"></script>
-  <script src="js/offline.js?v=202611272000"></script>
-  <script src="js/aovivo.js?v=202611272000"></script>
-  <script src="js/auth.js?v=202611272000"></script>
-  <script src="js/dados.js?v=202611272000"></script>
-  <script src="js/telas.js?v=202611272000"></script>
-  <script src="js/gastos.js?v=202611272000"></script>
-  <script src="js/cartoes.js?v=202611272000"></script>
-  <script src="js/casal.js?v=202611272000"></script>
-  <script src="js/metas.js?v=202611272000"></script>
-  <script src="js/insights.js?v=202611272000"></script>
-  <script src="js/acoes.js?v=202611272000"></script>
-  <script src="js/eventos.js?v=202611272000"></script>
-  <script src="js/tutorial.js?v=202611272000"></script>
-  <script src="js/guia.js?v=202611272000"></script>
-  <script src="js/avisos.js?v=202611272000"></script>
-  <script src="js/bloqueio.js?v=202611272000"></script>
-  <script src="js/familia.js?v=202611272000"></script>
-  <script src="js/perfil.js?v=202611272000"></script>
-  <script src="js/assinatura.js?v=202611272000"></script>
-  <script src="js/importar.js?v=202611272000"></script>
-  <script src="js/rapido.js?v=202611272000"></script>
-  <script src="js/juntos.js?v=202611272000"></script>
-  <script src="js/dividas.js?v=202611272000"></script>
-  <script src="js/calendario.js?v=202611272000"></script>
-  <script src="js/arrastar.js?v=202611272000"></script>
-  <script src="js/demo.js?v=202611272000"></script>
-  <script src="js/inicio.js?v=202611272000"></script>
+  <script src="js/config.js?v=202611301600"></script>
+  <script src="js/nucleo.js?v=202611301600"></script>
+  <script src="js/offline.js?v=202611301600"></script>
+  <script src="js/aovivo.js?v=202611301600"></script>
+  <script src="js/auth.js?v=202611301600"></script>
+  <script src="js/dados.js?v=202611301600"></script>
+  <script src="js/telas.js?v=202611301600"></script>
+  <script src="js/gastos.js?v=202611301600"></script>
+  <script src="js/cartoes.js?v=202611301600"></script>
+  <script src="js/casal.js?v=202611301600"></script>
+  <script src="js/metas.js?v=202611301600"></script>
+  <script src="js/insights.js?v=202611301600"></script>
+  <script src="js/acoes.js?v=202611301600"></script>
+  <script src="js/eventos.js?v=202611301600"></script>
+  <script src="js/tutorial.js?v=202611301600"></script>
+  <script src="js/guia.js?v=202611301600"></script>
+  <script src="js/avisos.js?v=202611301600"></script>
+  <script src="js/bloqueio.js?v=202611301600"></script>
+  <script src="js/familia.js?v=202611301600"></script>
+  <script src="js/perfil.js?v=202611301600"></script>
+  <script src="js/assinatura.js?v=202611301600"></script>
+  <script src="js/importar.js?v=202611301600"></script>
+  <script src="js/rapido.js?v=202611301600"></script>
+  <script src="js/juntos.js?v=202611301600"></script>
+  <script src="js/dividas.js?v=202611301600"></script>
+  <script src="js/facil.js?v=202611301600"></script>
+  <script src="js/calendario.js?v=202611301600"></script>
+  <script src="js/arrastar.js?v=202611301600"></script>
+  <script src="js/demo.js?v=202611301600"></script>
+  <script src="js/inicio.js?v=202611301600"></script>
 </body>
 </html>
