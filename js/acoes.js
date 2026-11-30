@@ -305,7 +305,6 @@ function abrirGasto(id, prefill = {}) {
   editandoGasto = alvo;
   $("#titulo-modal-gasto").textContent = editandoGasto ? "Editar gasto" : "Novo gasto";
   $("#btn-excluir-gasto").hidden = !editandoGasto;
-  $("#explica-gasto").hidden = !!editandoGasto;
   const g = editandoGasto || { data: estado.mes === compDe(new Date()) ? hojeISO() : estado.mes.slice(0, 8) + "01", responsavel: estado.usuario.nome.replace(" (demo)", ""), categoria: filtroCatGasto || "", ...prefill };
   f.elements.valor.value = paraCampo(g.valor);
   f.elements.descricao.value = g.descricao || "";
@@ -315,6 +314,7 @@ function abrirGasto(id, prefill = {}) {
   f.elements.categoria.value = g.categoria || "";
   chipsCategorias(g.categoria);
   if (typeof prepararExtrasGasto === "function") prepararExtrasGasto(editandoGasto);
+  if (typeof prepararFormGastoFacil === "function") prepararFormGastoFacil(editandoGasto);
   $("#modal-gasto").showModal();
   if (!editandoGasto) setTimeout(() => f.elements.valor.focus(), 250);
 }

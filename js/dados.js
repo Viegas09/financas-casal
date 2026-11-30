@@ -35,7 +35,7 @@ async function carregar({ silencioso = false } = {}) {
     esconderSplash();
     if (typeof abrirAcaoDaUrl === "function") abrirAcaoDaUrl();
     if (!silencioso && precisaGuia()) setTimeout(abrirGuia, 400);
-    else if (!silencioso && !lerPref("tutorial-visto", false)) setTimeout(() => abrirTutorial(0), 500);
+    // o tutorial de 8 telas não abre mais sozinho: no lugar, "Primeiros passos" no Início e uma dica em cada tela (facil.js)
     return true;
   } catch (e) {
     esconderSplash();

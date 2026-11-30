@@ -102,9 +102,9 @@ const irPerfil = async (p) => { await aba(p, "mais"); await p.waitForTimeout(150
   await p.click("#toast button"); await p.waitForTimeout(400);
   ok(await p.locator("#extrato .swipe").count() === n0, "“Desfazer” devolve o gasto");
 
-  // Início: total por forma de pagamento (débito/Pix/boleto × crédito) fecha com o total do mês
+  // Gastos: total por forma de pagamento (débito/Pix/boleto × crédito) fecha com o total do mês (saiu do Início)
   {
-    await aba(p, "inicio"); await p.waitForTimeout(200);
+    await aba(p, "gastos"); await p.click('#seg-gastos [data-g="orcamento"]'); await p.waitForTimeout(200);
     const r = await p.evaluate(() => {
       const num = (t) => Number(t.replace(/[^\d,-]/g, "").replace(",", "."));
       const v = [...document.querySelectorAll("#por-forma .pf-valor b")].map((b) => num(b.textContent));
@@ -112,7 +112,7 @@ const irPerfil = async (p) => { await aba(p, "mais"); await p.waitForTimeout(150
       const cred = soma(lista.filter((c) => c.cartao_id), (c) => c.valorMes) + soma(gs.filter(ehCredito), (g) => g.valor);
       return { vis: !document.querySelector("#por-forma").hidden, v, hero: num(document.querySelector("#hero-total").textContent), cred };
     });
-    ok(r.vis && r.v.length === 2 && Math.abs(r.v[0] + r.v[1] - r.hero) < 0.02 && Math.abs(r.v[1] - r.cred) < 0.02, "Início: débito/Pix + crédito = total do mês", r);
+    ok(r.vis && r.v.length === 2 && Math.abs(r.v[0] + r.v[1] - r.hero) < 0.02 && Math.abs(r.v[1] - r.cred) < 0.02, "Gastos: débito/Pix + crédito = total do mês", r);
     await p.click('#por-forma [data-ver-pag="apagar"]'); await p.waitForTimeout(300);
     ok(await p.isVisible("#aba-gastos") && await p.evaluate(() => filtroPagGasto) === "apagar", "tocar em Crédito abre Gastos já em A pagar");
     await p.evaluate(() => { filtroPagGasto = "todos"; render(); });
@@ -514,10 +514,12 @@ const futuro = (d) => new Date(Date.now() + d * 864e5).toISOString();
       g("g3", 17, "Uber", 50, { responsavel: "Vinícius", forma_pagamento: "Importado do extrato", created_by: "u-vini" })] };
   const p = await pagina({ mock: { usuarios: [VINI], tabelas: tab } });
   await entrar(p);
+  await p.evaluate(() => irPara("casal")); await p.waitForTimeout(150);
   const ac = (await p.innerText("#acerto-casal")).replace(/\u00a0/g, " ");
   ok(ac.includes("Marcela passa R$ 840,00 para Vinícius") && ac.includes("60%") && ac.includes("40%"), "acerto: Vinícius pagou aluguel + farmácia (2.100), parte dele 60% → Marcela passa 840 " + ac.replace(/\n/g, " / "));
+  await aba(p, "gastos"); await p.click('#seg-gastos [data-g="orcamento"]'); await p.waitForTimeout(150);
   const pm = await p.innerText("#proximo-mes");
-  ok(pm.includes("Fatura Nubank") && pm.includes("300,00") && pm.includes("2.300,00"), "Início: o mês que vem já mostra a fatura (300) + contas fixas (total 2.300) " + pm.replace(/\n/g, " / "));
+  ok(pm.includes("Fatura Nubank") && pm.includes("300,00") && pm.includes("2.300,00"), "Gastos: o mês que vem já mostra a fatura (300) + contas fixas (total 2.300) " + pm.replace(/\n/g, " / "));
   await aba(p, "gastos"); await p.waitForTimeout(200);
   const cm = await p.innerText("#credito-mes");
   ok(cm.includes("Pix ou débito") && cm.includes("150,00") && cm.includes("No crédito") && cm.includes("300,00") && cm.toLowerCase().includes(`fatura de ${nomeProx}`) && cm.includes("Nubank · vence") && cm.includes("A pagar"),
@@ -720,9 +722,10 @@ const futuro = (d) => new Date(Date.now() + d * 864e5).toISOString();
 
   // gasto pessoal
   await p.evaluate(() => abrirGasto()); await p.waitForTimeout(200);
-  ok(await p.isVisible("#lbl-pessoal"), "gasto pessoal: opção aparece no gasto novo");
+  ok(await p.evaluate(() => !document.querySelector("#lbl-pessoal").hidden && document.querySelector("#gasto-detalhes").hidden), "gasto pessoal: opção existe no gasto novo (dentro de “Mais detalhes”, recolhido)");
   await p.fill("#form-gasto [name=valor]", "45"); await p.fill("#form-gasto [name=descricao]", "Livro surpresa");
-  await p.click('#chips-cat [data-cat="Compras"]'); await p.selectOption("#form-gasto [name=responsavel]", "Casal");
+  await p.click('#chips-cat [data-cat="Compras"]'); await p.click("#resumo-gasto"); await p.click('#chips-resp [data-valor="Casal"]');
+  ok(await p.isVisible("#lbl-pessoal") && /Casal/.test(await p.innerText("#resumo-gasto-txt")), "novo gasto: “Mais detalhes” abre data, quem pagou e pagamento em botões, e o resumo acompanha");
   await p.check("#form-gasto [name=pessoal]"); await p.click("#form-gasto button[type=submit]"); await p.waitForTimeout(300);
   const livro = await p.evaluate(() => estado.gastos.find((g) => g.descricao === "Livro surpresa"));
   ok(livro?.pessoal === true && livro.responsavel !== "Casal", "gasto pessoal: salva marcado e é de uma pessoa (não do Casal)");
@@ -760,6 +763,38 @@ const futuro = (d) => new Date(Date.now() + d * 864e5).toISOString();
   await p.click("#dividas [data-divida]"); await p.waitForTimeout(250); await p.fill("#form-divida [name=pago]", "2000"); await p.click("#form-divida button[type=submit]"); await p.waitForTimeout(250);
   ok(await p.evaluate(() => estado.dividas[0].saldo === 0 && estado.dividas[0].ativa === false), "dívidas: registrar o pagamento total quita a dívida");
   ok(p.erros.length === 0, "juntos e dívidas: sem erro de JavaScript " + p.erros.join(" | "));
+}
+
+// ================= USABILIDADE: novo gasto rápido, botão +, faixa do mês, primeiros passos, dicas =================
+{
+  const p = await pagina();
+  ok(!(await p.evaluate(() => document.querySelector("#modal-tutorial").open)), "o tutorial de 8 telas não abre sozinho");
+  ok(await p.isVisible("#fab-gasto"), "botão + aparece no Início");
+  await p.click("#fab-gasto"); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => document.querySelector("#gasto-detalhes").hidden) && /^Hoje · /.test(await p.innerText("#resumo-gasto-txt")), "novo gasto: só valor, descrição e categoria na tela; o resto resumido (Hoje · quem · como)");
+  await p.fill("#form-gasto [name=valor]", "20"); await p.fill("#form-gasto [name=descricao]", "uber casa");
+  await p.click("#resumo-gasto"); await p.click('#chips-forma [data-valor="Débito"]');
+  await p.click("#form-gasto button[type=submit]"); await p.waitForTimeout(300);
+  const salvo = await p.evaluate(() => ({ ...estado.gastos.find((g) => g.descricao === "uber casa"), hoje: hojeISO() }));
+  ok(salvo && salvo.categoria === "Transporte" && salvo.forma_pagamento === "Débito" && salvo.data === salvo.hoje, "novo gasto: salva com categoria sugerida, data de hoje e a forma escolhida no botão");
+  await p.click("#fab-gasto"); await p.waitForTimeout(300);
+  ok((await p.evaluate(() => document.querySelector("#sel-forma-gasto").value)) === "Débito", "novo gasto: lembra a última forma de pagamento");
+  await p.keyboard.press("Escape"); await p.waitForTimeout(200);
+  await aba(p, "mais"); await p.waitForTimeout(150);
+  ok(await p.isHidden("#fab-gasto") && await p.isVisible("#recursos") && await p.isVisible('#recursos [data-ir="dividas"]'), "Mais: recursos em destaque no topo e sem o botão +");
+  ok(await p.isVisible("#aba-mais .dica-tela"), "dica aparece na primeira visita da tela");
+  await p.click("#aba-mais .dica-tela button"); await aba(p, "inicio"); await aba(p, "mais"); await p.waitForTimeout(100);
+  ok(!(await p.$("#aba-mais .dica-tela")), "dica fechada não volta");
+  await aba(p, "inicio"); await p.click("#mes-anterior"); await p.waitForTimeout(150);
+  ok(await p.isVisible("#faixa-mes") && /out|set|ago|jan|fev|mar|abr|mai|jun|jul|nov|dez/.test(await p.innerText("#faixa-mes")), "fora do mês atual aparece a faixa “Você está vendo…”");
+  await p.click('#faixa-mes [data-acao="mes-hoje"]'); await p.waitForTimeout(150);
+  ok(await p.isHidden("#faixa-mes") && await p.evaluate(() => estado.mes === compDe(new Date())), "“Voltar para hoje” volta para o mês atual");
+  ok(await p.evaluate(() => document.querySelector("#aba-inicio").scrollHeight < 844 * 1.6), "Início cabe em até ~1,5 tela");
+  const pp = await p.evaluate(() => { estado.metas = []; render(); return { vis: !document.querySelector("#primeiros-passos").hidden, txt: document.querySelector("#primeiros-passos").innerText }; });
+  ok(pp.vis && /Criar uma meta/.test(pp.txt) && /4 de 5/.test(pp.txt), "Primeiros passos: aparece enquanto falta algo, com o progresso");
+  await p.click('#primeiros-passos [data-acao="ocultar-passos"]'); await p.waitForTimeout(150);
+  ok(await p.isHidden("#primeiros-passos"), "Primeiros passos: dá para esconder");
+  ok(p.erros.length === 0, "usabilidade: sem erro de JavaScript " + p.erros.join(" | "));
 }
 
 await browser.close();
