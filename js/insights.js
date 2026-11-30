@@ -357,13 +357,15 @@ function renderCardDiagnostico() {
   // sem renda não há nota: o primeiro pedido é cadastrar a renda
   const top = [...lista.filter((i) => i.id === "sem-renda"), ...(focos.length ? focos : lista).filter((i) => i.id !== "sem-renda")].slice(0, 2);
   el.hidden = false;
+  // compacto: a nota e o foco principal numa linha; o resto fica na tela Diagnóstico
+  const principal = top[0];
   el.innerHTML = `
-    <div class="diag-topo">
-      ${s ? anelNota(s, 52) : `<span class="bola-cat">${svg("grafico")}</span>`}
-      <div><small>Diagnóstico do Plinc</small><b>${s ? `Saúde financeira ${s.faixa.txt.toLowerCase()}` : "Vamos conhecer vocês"}</b></div>
-      <button type="button" class="btn-link" data-ir="diagnostico">Ver tudo ›</button>
-    </div>
-    <ul class="lista-ins">${top.map(itemInsight).join("")}</ul>`;
+    <button type="button" class="diag-topo diag-compacto" data-ir="diagnostico">
+      ${s ? anelNota(s, 44) : `<span class="bola-cat">${svg("grafico")}</span>`}
+      <div><small>${s ? `Saúde financeira ${esc(s.faixa.txt.toLowerCase())}` : "Diagnóstico do Plinc"}</small>
+        <b class="diag-foco nivel-${principal.nivel}">${esc(principal.titulo)}</b></div>
+      <span class="seta">›</span>
+    </button>`;
 }
 
 /** Tela completa: nota com os pilares, focos do mês, tudo o que foi percebido, perfil e fechamento do mês anterior. */

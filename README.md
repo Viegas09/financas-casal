@@ -75,6 +75,15 @@ Use as setas ‹ › no topo para navegar entre os meses. Cada mês tem os próp
 - Depois de criar o convite, toque em **Compartilhar** e mande a mensagem. A pessoa abre o link, toca em **Criar minha conta**, usa **o mesmo e-mail** do convite, escolhe uma senha e confirma pelo e-mail que chega.
 - Donos podem renomear a família e remover membros convidados (um dono não remove o outro).
 
+## Usabilidade (30/11/2026)
+
+- **Novo gasto em dois toques:** na tela ficam valor, descrição e categoria (sugerida pela descrição). Data, quem pagou, pagamento, parcelas e gasto pessoal ficam em *Mais detalhes*, já preenchidos (hoje, quem está lançando e a última forma de pagamento usada), com botões no lugar das listas. O aviso "gasto × conta" aparece só nas 3 primeiras vezes.
+- **Botão +** flutuante em Início, Contas, Gastos e Metas.
+- **Início enxuto:** total do mês, "Ainda dá para gastar R$ X · R$ Y/dia", alertas, Juntos, Diagnóstico numa linha (nota + foco principal) e *Para pagar*. "Como vocês pagaram" e "o mês que vem já tem" foram para **Gastos → Orçamento**; o acerto do casal foi para **Juntos**.
+- **Primeiros passos** no Início (renda, contas, primeiro gasto, chamar quem divide, meta) no lugar do tutorial automático de 8 telas (o tutorial continua no **?**). Cada tela mostra uma **dica** na primeira visita.
+- **Mais** abre com os recursos em destaque (Diagnóstico, Juntos, Dívidas, Análises, Importar); os cadastros vêm depois.
+- Fora do mês atual aparece a faixa **"Você está vendo …  · Voltar para hoje"** (tocar no nome do mês no topo também volta).
+
 ## Dicas de uso
 
 - **Lançar rápido:** no Android, segure o ícone do Plinc → *Novo gasto*. A categoria é sugerida pela descrição (aprende com os gastos já lançados). O link `?acao=novo-gasto` também abre direto o novo gasto.
