@@ -1,1 +1,1 @@
-versão: 7ec46c5 Usabilidade: novo gasto em dois toques, botão +, Início enxuto, primeiros passos, dicas, Mais com recursos, faixa do mês
+versão: f73b733 Plinc: R$ 19,90 a cada 3 meses (Pix ou cartão, sem renovação automática) + Termos e Privacidade
