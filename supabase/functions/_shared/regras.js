@@ -1,8 +1,10 @@
 // Plinc — regras da assinatura (Mercado Pago).
 // Sem dependências: roda nas funções do Supabase (Deno) e nos testes (Node).
 
-export const PRECO = 19.9;
-export const PRECO_ANUAL = 199;
+export const PRECO = 19.9;          // pagamento avulso (Pix ou cartão) que vale MESES meses; não renova sozinho
+export const MESES = 3;
+export const MESES_BONUS_INDICACAO = 1;   // família indicada: o 1º pagamento vale 1 mês a mais; quem indicou também ganha 1 mês
+export const PRECO_ANUAL = 199;    // só para assinaturas antigas (recorrentes) que ainda existirem
 export const TITULO = "Plinc Família";
 const ehAnual = (x) => x === "anual";
 export const DIA = 864e5;
@@ -80,19 +82,67 @@ export function mudancaPorPagamento(ap, atual) {
   return null;
 }
 
-/** Corpo para criar a assinatura no Mercado Pago (o cliente conclui no checkout deles).
- *  plano: "mensal" (R$ 19,90/mês) ou "anual" (R$ 199 a cada 12 meses). mesGratis: família indicada (1ª cobrança daqui a 1 mês). */
-export function corpoPreapproval({ familiaId, email, appUrl, plano = "mensal", mesGratis = false }) {
-  const anual = ehAnual(plano);
+// =====================================================================
+// Modelo atual (dez/2026): pagamento avulso de R$ 19,90 que vale 3 meses.
+// Sem renovação automática: a família paga de novo (Pix ou cartão) e soma mais 3 meses.
+// =====================================================================
+
+/** Soma meses em UTC (31/01 + 1 mês = 03/03, como o JavaScript faz; não importa para prazos de acesso). */
+export function somarMeses(data, meses) { const d = new Date(data); d.setUTCMonth(d.getUTCMonth() + meses); return d; }
+
+/** Corpo da "preferência" do Checkout Pro (pagamento único; o Mercado Pago oferece Pix, cartão e boleto). */
+export function corpoPreferencia({ familiaId, email, appUrl, bonus = false }) {
+  const meses = MESES + (bonus ? MESES_BONUS_INDICACAO : 0);
+  const volta = new URL("?assinatura=retorno", appUrl).toString();
   return {
-    reason: anual ? TITULO + " (anual)" : TITULO,
+    items: [{
+      id: "plinc-familia-3-meses", title: `${TITULO} · ${meses} meses`, description: `Acesso ao Plinc por ${meses} meses para a família toda`,
+      category_id: "services", quantity: 1, unit_price: PRECO, currency_id: "BRL"
+    }],
+    payer: { email },
     external_reference: familiaId,
-    payer_email: email,
-    auto_recurring: {
-      frequency: anual ? 12 : 1, frequency_type: "months", transaction_amount: anual ? PRECO_ANUAL : PRECO, currency_id: "BRL",
-      ...(mesGratis ? { free_trial: { frequency: 1, frequency_type: "months" } } : {})
-    },
-    back_url: new URL("?assinatura=retorno", appUrl).toString(),
-    status: "pending"
+    metadata: { familia_id: familiaId, meses },
+    payment_methods: { installments: 1 },
+    back_urls: { success: volta, pending: volta, failure: new URL("?assinatura=falhou", appUrl).toString() },
+    auto_return: "approved",
+    statement_descriptor: "PLINC"
   };
+}
+
+/** Pagamento é mesmo do Plinc para esta família? (nunca confia no aviso: confere o pagamento buscado na API) */
+export function pagamentoValido(pg, familiaId) {
+  return !!pg && pg.external_reference === familiaId && pg.currency_id === "BRL" && Number(pg.transaction_amount) >= PRECO - 0.001;
+}
+
+/**
+ * Pagamento aprovado: soma 3 meses (4 no 1º pagamento de família indicada) a partir do que for maior:
+ * a data do pagamento ou o fim do prazo atual (renovar antes de vencer não perde dias).
+ * Devolve { campos, periodo: { inicio, fim }, bonus } ou null. Quem garante que o mesmo pagamento
+ * não conta duas vezes é o registro em assinatura_pagamentos (chave = id do pagamento).
+ */
+export function mudancaPorPagamentoAvulso(pg, atual, { indicada = false } = {}) {
+  if (!pg || !atual || atual.status === "cortesia" || pg.status !== "approved") return null;
+  const quando = new Date(pg.date_approved || pg.date_created || Date.now());
+  const inicio = maior(atual.valido_ate, quando);
+  const bonus = !atual.pago && !!indicada;
+  const fim = somarMeses(inicio, MESES + (bonus ? MESES_BONUS_INDICACAO : 0));
+  return {
+    campos: { status: "ativa", pago: true, valido_ate: fim.toISOString(), ...("plano" in atual ? { plano: "trimestral" } : {}) },
+    periodo: { inicio: inicio.toISOString(), fim: fim.toISOString() },
+    bonus
+  };
+}
+
+/** Pagamento devolvido (estorno ou contestação): tira do prazo exatamente o período que ele tinha dado. */
+export function mudancaPorEstorno(registro, atual) {
+  if (!registro || registro.estornado_em || !atual || atual.status === "cortesia" || !atual.valido_ate) return null;
+  const dado = new Date(registro.fim) - new Date(registro.inicio);
+  return { valido_ate: new Date(new Date(atual.valido_ate).getTime() - dado).toISOString() };
+}
+
+/** Quem indicou ganha 1 mês quando a família indicada faz o 1º pagamento (só quem paga: cortesia não precisa). */
+export function recompensaIndicacao(origem, agora = new Date()) {
+  if (!origem || origem.status === "cortesia" || !origem.pago) return null;
+  const inicio = maior(origem.valido_ate, agora);
+  return { valido_ate: somarMeses(inicio, MESES_BONUS_INDICACAO).toISOString(), ...(origem.status === "cancelada" ? {} : { status: "ativa" }) };
 }

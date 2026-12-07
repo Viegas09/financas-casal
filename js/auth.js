@@ -89,14 +89,22 @@ async function validarMembro() {
   preencherSelects();
   if (pessoa !== "todos" && !PESSOAS.includes(pessoa)) pessoa = "todos";
   ligarAoVivo();
-  const voltouDoCheckout = new URLSearchParams(location.search).get("assinatura") === "retorno";
+  const volta = new URLSearchParams(location.search).get("assinatura");
+  const voltouDoCheckout = volta === "retorno";
+  if (volta === "falhou") { history.replaceState(null, "", location.pathname); try { sessionStorage.removeItem("plinc-prazo-antes"); } catch {} }
   if (precisaAssinar()) {
     mostrarTelaAssinar();
     if (voltouDoCheckout) esperarConfirmacao();
+    if (volta === "falhou") $("#assinar-msg").textContent = "O pagamento não foi concluído. Pode tentar de novo, com Pix ou outro cartão.";
     return;
   }
   await entrarNoApp();
-  if (voltouDoCheckout) { history.replaceState(null, "", location.pathname); toast("Assinatura confirmada. Obrigado!"); }
+  if (voltouDoCheckout) {
+    // renovação: espera o prazo novo chegar (o Pix às vezes leva alguns segundos)
+    toast("Recebendo a confirmação do Mercado Pago…");
+    esperarConfirmacao();
+  }
+  if (volta === "falhou") toast("O pagamento não foi concluído. Dá para tentar de novo em Perfil → Assinatura.");
 }
 
 // A entrada (logo animado) fica pelo menos o tempo da animação; se o app ficar pronto antes, espera ela terminar.

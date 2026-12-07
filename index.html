@@ -58,7 +58,7 @@
       .splash.saindo .splash-logo { transform: none; }
     }
   </style>
-  <link rel="stylesheet" href="css/style.css?v=202611301600" />
+  <link rel="stylesheet" href="css/style.css?v=202612071700" />
 </head>
 <body>
   <div id="splash" class="splash" aria-hidden="true">
@@ -103,6 +103,7 @@
       <label id="lbl-senha2" hidden>Repita a senha
         <input type="password" name="senha2" autocomplete="new-password" minlength="6" />
       </label>
+      <p class="muted pequeno termos-aviso" id="login-termos" hidden>Ao criar a conta, você concorda com os <a href="https://useplinc.com.br/termos" target="_blank" rel="noopener">Termos de uso</a> e a <a href="https://useplinc.com.br/privacidade" target="_blank" rel="noopener">Política de privacidade</a>.</p>
       <button type="submit" class="btn btn-primary btn-bloco" id="btn-login">Entrar</button>
       <button type="button" id="btn-esqueci" class="btn-link">Esqueci minha senha</button>
       <p id="login-erro" class="erro" role="alert"></p>
@@ -119,22 +120,20 @@
       <img src="icons/icon-192.png" alt="" class="login-logo" />
       <h1>Falta só ativar, <span id="assinar-nome"></span>!</h1>
       <p class="muted">Sua conta está criada. Ative a assinatura para começar a lançar as contas da casa.</p>
-      <div class="assinar-preco" id="assinar-preco"><b>R$ 19,90</b><span>/mês para a família toda</span></div>
-      <div class="planos" id="planos-assinar" role="radiogroup" aria-label="Plano" hidden>
-        <label class="plano"><input type="radio" name="plano" value="mensal" checked /><span><b>Mensal</b><em>R$ 19,90/mês</em></span></label>
-        <label class="plano"><input type="radio" name="plano" value="anual" /><span><b>Anual</b><em>R$ 199/ano</em><small>2 meses grátis</small></span></label>
-      </div>
-      <p class="indicado" id="assinar-indicado" hidden>🎁 Vocês chegaram por indicação: o 1º mês é grátis. A primeira cobrança vem só daqui a 1 mês.</p>
+      <div class="assinar-preco" id="assinar-preco"><b>R$ 19,90</b><span id="assinar-periodo">por 3 meses, para a família toda</span></div>
+      <p class="indicado" id="assinar-indicado" hidden>🎁 Vocês chegaram por indicação: o primeiro pagamento vale 4 meses.</p>
       <ul class="assinar-lista">
         <li>Contas, gastos, cartões e metas</li>
         <li>Cada um com seu login, sincronizado na hora</li>
-        <li>Cancele quando quiser, direto no app</li>
+        <li>Pague com Pix ou cartão, pelo Mercado Pago</li>
+        <li>Não renova sozinho: avisamos antes de vencer</li>
       </ul>
       <label>E-mail do pagamento
         <input type="email" name="email" autocomplete="email" required />
         <small class="muted">O mesmo e-mail da sua conta do Mercado Pago, se tiver.</small>
       </label>
-      <button type="submit" class="btn btn-primary btn-bloco">Assinar com Mercado Pago</button>
+      <button type="submit" class="btn btn-primary btn-bloco" id="btn-pagar">Pagar com Pix ou cartão</button>
+      <p class="muted pequeno termos-aviso">Ao pagar, você concorda com os <a href="https://useplinc.com.br/termos" target="_blank" rel="noopener">Termos de uso</a>.</p>
       <p id="assinar-msg" class="muted" role="status"></p>
       <button type="button" id="btn-ja-paguei" class="btn-link">Já paguei, atualizar</button>
       <div class="login-convite">
@@ -1036,35 +1035,35 @@
   <div id="toast" class="toast" role="status" hidden></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/config.js?v=202611301600"></script>
-  <script src="js/nucleo.js?v=202611301600"></script>
-  <script src="js/offline.js?v=202611301600"></script>
-  <script src="js/aovivo.js?v=202611301600"></script>
-  <script src="js/auth.js?v=202611301600"></script>
-  <script src="js/dados.js?v=202611301600"></script>
-  <script src="js/telas.js?v=202611301600"></script>
-  <script src="js/gastos.js?v=202611301600"></script>
-  <script src="js/cartoes.js?v=202611301600"></script>
-  <script src="js/casal.js?v=202611301600"></script>
-  <script src="js/metas.js?v=202611301600"></script>
-  <script src="js/insights.js?v=202611301600"></script>
-  <script src="js/acoes.js?v=202611301600"></script>
-  <script src="js/eventos.js?v=202611301600"></script>
-  <script src="js/tutorial.js?v=202611301600"></script>
-  <script src="js/guia.js?v=202611301600"></script>
-  <script src="js/avisos.js?v=202611301600"></script>
-  <script src="js/bloqueio.js?v=202611301600"></script>
-  <script src="js/familia.js?v=202611301600"></script>
-  <script src="js/perfil.js?v=202611301600"></script>
-  <script src="js/assinatura.js?v=202611301600"></script>
-  <script src="js/importar.js?v=202611301600"></script>
-  <script src="js/rapido.js?v=202611301600"></script>
-  <script src="js/juntos.js?v=202611301600"></script>
-  <script src="js/dividas.js?v=202611301600"></script>
-  <script src="js/facil.js?v=202611301600"></script>
-  <script src="js/calendario.js?v=202611301600"></script>
-  <script src="js/arrastar.js?v=202611301600"></script>
-  <script src="js/demo.js?v=202611301600"></script>
-  <script src="js/inicio.js?v=202611301600"></script>
+  <script src="js/config.js?v=202612071700"></script>
+  <script src="js/nucleo.js?v=202612071700"></script>
+  <script src="js/offline.js?v=202612071700"></script>
+  <script src="js/aovivo.js?v=202612071700"></script>
+  <script src="js/auth.js?v=202612071700"></script>
+  <script src="js/dados.js?v=202612071700"></script>
+  <script src="js/telas.js?v=202612071700"></script>
+  <script src="js/gastos.js?v=202612071700"></script>
+  <script src="js/cartoes.js?v=202612071700"></script>
+  <script src="js/casal.js?v=202612071700"></script>
+  <script src="js/metas.js?v=202612071700"></script>
+  <script src="js/insights.js?v=202612071700"></script>
+  <script src="js/acoes.js?v=202612071700"></script>
+  <script src="js/eventos.js?v=202612071700"></script>
+  <script src="js/tutorial.js?v=202612071700"></script>
+  <script src="js/guia.js?v=202612071700"></script>
+  <script src="js/avisos.js?v=202612071700"></script>
+  <script src="js/bloqueio.js?v=202612071700"></script>
+  <script src="js/familia.js?v=202612071700"></script>
+  <script src="js/perfil.js?v=202612071700"></script>
+  <script src="js/assinatura.js?v=202612071700"></script>
+  <script src="js/importar.js?v=202612071700"></script>
+  <script src="js/rapido.js?v=202612071700"></script>
+  <script src="js/juntos.js?v=202612071700"></script>
+  <script src="js/dividas.js?v=202612071700"></script>
+  <script src="js/facil.js?v=202612071700"></script>
+  <script src="js/calendario.js?v=202612071700"></script>
+  <script src="js/arrastar.js?v=202612071700"></script>
+  <script src="js/demo.js?v=202612071700"></script>
+  <script src="js/inicio.js?v=202612071700"></script>
 </body>
 </html>

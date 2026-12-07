@@ -1,6 +1,6 @@
 // Testes das funções de assinatura (Mercado Pago simulado, sem internet)
 import crypto from "node:crypto";
-import { avisoAutentico, manifesto, mudancaPorPreapproval, mudancaPorPagamento, corpoPreapproval, PRECO, PRECO_ANUAL } from "../supabase/functions/_shared/regras.js";
+import { avisoAutentico, manifesto, mudancaPorPreapproval, mudancaPorPagamento, PRECO, MESES, corpoPreferencia, mudancaPorPagamentoAvulso, mudancaPorEstorno, recompensaIndicacao } from "../supabase/functions/_shared/regras.js";
 import { processarAviso, pedidoDoApp } from "../supabase/functions/_shared/acoes.js";
 import { vencimentosAmanha, mensagem, hojeBrasil, amanhaDe, totalFatura, dinheiro, avisoReuniao } from "../supabase/functions/_shared/avisos.js";
 
@@ -43,25 +43,37 @@ const agora = new Date("2026-11-13T12:00:00Z");
   ok(mudancaPorPagamento(ap, { ...ativa, status: "cancelada" })?.status === "cancelada", "cobrança aprovada depois de cancelar não reativa (só estende o prazo)");
 }
 
-// ---------- corpo da assinatura no Mercado Pago ----------
+// ---------- R$ 19,90 a cada 3 meses: corpo do pagamento ----------
 {
-  const c = corpoPreapproval({ familiaId: FAM, email: "a@b.com", appUrl: "https://viegas09.github.io/financas-casal/" });
-  ok(c.auto_recurring.transaction_amount === PRECO && PRECO === 19.9 && c.auto_recurring.currency_id === "BRL" && c.auto_recurring.frequency_type === "months" && c.status === "pending",
-    "assinatura: R$ 19,90 por mês, em reais, concluída no checkout do Mercado Pago");
-  ok(c.external_reference === FAM && c.back_url === "https://viegas09.github.io/financas-casal/?assinatura=retorno", "assinatura ligada à família e volta para o app depois do pagamento");
+  const c = corpoPreferencia({ familiaId: FAM, email: "a@b.com", appUrl: "https://app.useplinc.com.br/" });
+  ok(PRECO === 19.9 && MESES === 3 && c.items.length === 1 && c.items[0].unit_price === 19.9 && c.items[0].currency_id === "BRL" && c.items[0].quantity === 1,
+    "pagamento: R$ 19,90, em reais, um item só");
+  ok(c.external_reference === FAM && c.payer.email === "a@b.com" && c.back_urls.success === "https://app.useplinc.com.br/?assinatura=retorno" && c.auto_return === "approved" && c.payment_methods.installments === 1,
+    "pagamento: ligado à família, à vista, e volta para o app depois");
+  ok(!("auto_recurring" in c) && c.items[0].title.includes("3 meses"), "pagamento: não é assinatura recorrente (não cobra sozinho) e diz que vale 3 meses");
+  ok(corpoPreferencia({ familiaId: FAM, email: "a@b.com", appUrl: "https://x.com/", bonus: true }).items[0].title.includes("4 meses"), "indicação: o título mostra que o 1º pagamento vale 4 meses");
 }
 
-// ---------- plano anual e mês grátis por indicação ----------
+// ---------- R$ 19,90 a cada 3 meses: prazos ----------
 {
-  const a = corpoPreapproval({ familiaId: FAM, email: "a@b.com", appUrl: "https://x.com/", plano: "anual" });
-  ok(a.auto_recurring.frequency === 12 && a.auto_recurring.transaction_amount === PRECO_ANUAL && PRECO_ANUAL === 199 && !a.auto_recurring.free_trial, "anual: R$ 199 a cada 12 meses");
-  const g = corpoPreapproval({ familiaId: FAM, email: "a@b.com", appUrl: "https://x.com/", mesGratis: true });
-  ok(g.auto_recurring.frequency === 1 && g.auto_recurring.free_trial?.frequency === 1 && g.auto_recurring.free_trial?.frequency_type === "months", "indicação: 1º mês grátis no Mercado Pago");
-  const agora = new Date("2026-11-27T12:00:00Z");
-  const t = mudancaPorPreapproval({ id: "p", status: "authorized", auto_recurring: { free_trial: { frequency: 1 } } }, { status: "pendente" }, agora);
-  ok(t.valido_ate.startsWith("2026-12-28"), "indicação: com o mês grátis, libera o mês inteiro antes da 1ª cobrança");
-  const pa = mudancaPorPagamento({ preapproval_id: "p", debit_date: "2026-11-27T12:00:00Z", payment: { status: "approved" } }, { status: "ativa", plano: "anual", mp_preapproval_id: "p" });
-  ok(pa.valido_ate.startsWith("2027-11-28"), "anual: pagamento aprovado libera 12 meses");
+  const pg = { id: 501, status: "approved", date_approved: "2026-12-07T15:00:00Z", transaction_amount: 19.9, currency_id: "BRL", external_reference: FAM };
+  const pend = { status: "pendente", valido_ate: null, pago: false, plano: "trimestral" };
+  const m1 = mudancaPorPagamentoAvulso(pg, pend);
+  ok(m1.campos.status === "ativa" && m1.campos.pago && m1.campos.valido_ate.startsWith("2027-03-07"), "1º pagamento em 07/12: vale até 07/03 " + m1.campos.valido_ate);
+  const renovaCedo = mudancaPorPagamentoAvulso({ ...pg, date_approved: "2027-02-20T10:00:00Z" }, { status: "ativa", pago: true, valido_ate: "2027-03-07T15:00:00.000Z" });
+  ok(renovaCedo.campos.valido_ate.startsWith("2027-06-07") && renovaCedo.periodo.inicio.startsWith("2027-03-07"), "renovou antes de vencer: os 3 meses somam no fim do prazo (não perde dias)");
+  const renovaTarde = mudancaPorPagamentoAvulso({ ...pg, date_approved: "2027-03-10T10:00:00Z" }, { status: "ativa", pago: true, valido_ate: "2027-03-07T15:00:00.000Z" });
+  ok(renovaTarde.campos.valido_ate.startsWith("2027-06-10"), "renovou na tolerância (depois de vencer): conta 3 meses a partir do pagamento");
+  const ind = mudancaPorPagamentoAvulso(pg, pend, { indicada: true });
+  ok(ind.bonus && ind.campos.valido_ate.startsWith("2027-04-07"), "família indicada: 1º pagamento vale 4 meses");
+  ok(!mudancaPorPagamentoAvulso(pg, { ...pend, pago: true }, { indicada: true }).bonus, "bônus de indicação só no 1º pagamento");
+  ok(mudancaPorPagamentoAvulso(pg, { status: "cortesia" }) === null && mudancaPorPagamentoAvulso({ ...pg, status: "pending" }, pend) === null, "cortesia e pagamento pendente (Pix não pago) não mudam nada");
+  const est = mudancaPorEstorno({ inicio: "2027-03-07T15:00:00.000Z", fim: "2027-06-07T15:00:00.000Z" }, { status: "ativa", valido_ate: "2027-06-07T15:00:00.000Z" });
+  ok(est.valido_ate.startsWith("2027-03-07"), "estorno: tira exatamente os 3 meses daquele pagamento");
+  ok(mudancaPorEstorno({ inicio: "a", fim: "b", estornado_em: "x" }, { status: "ativa", valido_ate: "2027-06-07T00:00:00Z" }) === null, "estorno repetido não tira de novo");
+  const agora = new Date("2027-01-10T12:00:00Z");
+  ok(recompensaIndicacao({ status: "ativa", pago: true, valido_ate: "2027-02-01T00:00:00Z" }, agora).valido_ate.startsWith("2027-03-01"), "quem indicou ganha 1 mês no fim do prazo");
+  ok(recompensaIndicacao({ status: "cortesia" }, agora) === null && recompensaIndicacao({ status: "pendente", pago: false }, agora) === null, "quem indicou só ganha se for família pagante");
 }
 
 // ---------- aviso (webhook) de ponta a ponta ----------
@@ -79,39 +91,87 @@ function banco(inicial) {
   ok(r1.status === 200 && b.tab[FAM].status === "ativa", "assinou no checkout: aviso libera a família");
   const r2 = await processarAviso({ tipo: "subscription_authorized_payment", dataId: "77", xSignature: assinar("77", "y", "6"), xRequestId: "y" }, { segredo: SEGREDO, mp, ...b });
   ok(r2.status === 200 && b.tab[FAM].pago === true && b.tab[FAM].valido_ate.startsWith("2026-12-14"), "cobrança aprovada (família achada pela assinatura): pago até 14/12");
-  const r3 = await processarAviso({ tipo: "payment", dataId: "1", xSignature: assinar("1", "z", "7"), xRequestId: "z" }, { segredo: SEGREDO, mp, ...b });
+  const r3 = await processarAviso({ tipo: "merchant_order", dataId: "1", xSignature: assinar("1", "z", "7"), xRequestId: "z" }, { segredo: SEGREDO, mp, ...b });
   ok(r3.status === 200 && r3.dados === "ignorado", "outros tipos de aviso são ignorados");
+}
+
+// ---------- aviso de pagamento avulso, de ponta a ponta ----------
+function bancoPag(inicial, extra = {}) {
+  const b = banco(inicial); const pags = {}; const inds = extra.indicacoes || [];
+  return {
+    ...b, pags, inds,
+    registrarPagamento: async (r) => { if (pags[r.mp_payment_id]) return false; pags[r.mp_payment_id] = { ...r }; return true; },
+    apagarPagamento: async (id) => { delete pags[id]; },
+    lerPagamento: async (id) => pags[id] || null,
+    marcarEstorno: async (id) => { pags[id].estornado_em = "agora"; },
+    indicada: async (f) => inds.some((i) => i.familia_nova === f),
+    indicacaoPendente: async (f) => inds.find((i) => i.familia_nova === f && !i.recompensada_em) || null,
+    marcarRecompensa: async (id) => { inds.find((i) => i.id === id).recompensada_em = "agora"; }
+  };
+}
+{
+  const ORIGEM = "99999999-2222-3333-4444-555555555555";
+  const b = bancoPag({ status: "pendente", valido_ate: null, pago: false, plano: "trimestral" }, { indicacoes: [{ id: "i1", familia_origem: ORIGEM, familia_nova: FAM }] });
+  b.tab[ORIGEM] = { status: "ativa", pago: true, valido_ate: "2027-01-20T00:00:00.000Z" };
+  const pagamentos = {
+    "900": { id: 900, status: "approved", date_approved: "2026-12-07T15:00:00Z", transaction_amount: 19.9, currency_id: "BRL", external_reference: FAM },
+    "901": { id: 901, status: "approved", date_approved: "2026-12-07T15:00:00Z", transaction_amount: 1, currency_id: "BRL", external_reference: FAM },
+    "902": { id: 902, status: "pending", transaction_amount: 19.9, currency_id: "BRL", external_reference: FAM },
+    "903": { id: 903, status: "approved", operation_type: "recurring_payment", transaction_amount: 19.9, currency_id: "BRL", external_reference: FAM }
+  };
+  const mp = async (cam) => { const id = cam.split("/").pop(); if (cam.startsWith("/v1/payments/") && pagamentos[id]) return pagamentos[id]; throw new Error("inesperado " + cam); };
+  const aviso = (id, n) => processarAviso({ tipo: "payment", dataId: id, xSignature: assinar(id, "r" + n, String(n)), xRequestId: "r" + n }, { segredo: SEGREDO, mp, ...b });
+  ok((await aviso("902", 1)).dados === "aguardando" && b.tab[FAM].status === "pendente", "Pix gerado mas não pago: nada muda");
+  ok((await aviso("901", 2)).dados.includes("valor") && b.tab[FAM].status === "pendente", "pagamento com valor errado não libera");
+  ok((await aviso("903", 3)).dados === "ignorado" && b.tab[FAM].status === "pendente", "cobrança de assinatura antiga não conta como pagamento avulso");
+  const r = await aviso("900", 4);
+  ok(r.dados === "atualizado" && b.tab[FAM].status === "ativa" && b.tab[FAM].pago && b.tab[FAM].valido_ate.startsWith("2027-04-07"), "Pix aprovado (família indicada): libera 4 meses " + b.tab[FAM].valido_ate);
+  ok(b.tab[ORIGEM].valido_ate.startsWith("2027-02-20") && b.inds[0].recompensada_em, "quem indicou ganhou 1 mês (20/01 → 20/02)");
+  const r2 = await aviso("900", 5);
+  ok(r2.dados === "repetido" && b.tab[FAM].valido_ate.startsWith("2027-04-07") && b.tab[ORIGEM].valido_ate.startsWith("2027-02-20"), "o mesmo aviso chegando de novo não soma nada");
+  pagamentos["900"] = { ...pagamentos["900"], status: "refunded" };
+  const r3 = await aviso("900", 6);
+  ok(r3.dados === "estornado" && b.tab[FAM].valido_ate.startsWith("2026-12-07"), "estornou: o prazo volta ao que era antes do pagamento");
+  ok((await aviso("900", 7)).dados === "sem mudança", "aviso de estorno repetido não tira de novo");
+  // gravar falhou: o registro do pagamento é desfeito para o Mercado Pago poder tentar de novo
+  const bf = bancoPag({ status: "pendente", valido_ate: null, pago: false });
+  bf.gravarAssinatura = async () => { throw new Error("banco fora"); };
+  pagamentos["910"] = { id: 910, status: "approved", date_approved: "2026-12-07T15:00:00Z", transaction_amount: 19.9, currency_id: "BRL", external_reference: FAM };
+  let erro = null;
+  try { await processarAviso({ tipo: "payment", dataId: "910", xSignature: assinar("910", "q", "8"), xRequestId: "q" }, { segredo: SEGREDO, mp, ...bf }); } catch (e) { erro = e; }
+  ok(erro && !bf.pags["910"], "banco fora do ar: o pagamento não fica marcado como contado (o Mercado Pago reenvia)");
 }
 
 // ---------- pedidos do app ----------
 {
-  const b = banco({ status: "pendente", valido_ate: null, pago: false, mp_preapproval_id: null });
+  const b = banco({ status: "pendente", valido_ate: null, pago: false, mp_preapproval_id: null, plano: "trimestral" });
   const pedidos = [];
-  const mp = async (cam, op = {}) => { pedidos.push({ cam, ...op }); if (op.method === "POST") return { id: "pre-9", init_point: "https://www.mercadopago.com.br/subscriptions/checkout?preapproval_id=pre-9" }; return {}; };
-  const deps = (u, papel = "dono") => ({ usuario: async () => u, membro: async () => ({ familia_id: FAM, papel }), mp, appUrl: "https://viegas09.github.io/financas-casal/", ...b });
+  const mp = async (cam, op = {}) => { pedidos.push({ cam, ...op }); if (op.method === "POST") return { id: "pref-9", init_point: "https://www.mercadopago.com.br/checkout/v1/redirect?pref_id=pref-9" }; return {}; };
+  const deps = (u, papel = "dono") => ({ usuario: async () => u, membro: async () => ({ familia_id: FAM, papel }), mp, appUrl: "https://app.useplinc.com.br/", ...b });
   ok((await pedidoDoApp({ acao: "assinar" }, deps(null))).status === 401, "sem login: recusado");
   ok((await pedidoDoApp({ acao: "assinar", email: "nao-é-email" }, deps({ id: "u1", email: "x" }))).status === 400, "e-mail inválido: pede para conferir");
   const r = await pedidoDoApp({ acao: "assinar", email: "Bia@X.com " }, deps({ id: "u1", email: "bia@x.com" }));
   const post = pedidos.find((p) => p.method === "POST");
-  ok(r.status === 200 && r.dados.url.includes("preapproval_id=pre-9") && post.body.payer_email === "bia@x.com" && post.body.external_reference === FAM, "assinar: cria a assinatura no Mercado Pago e devolve o link do checkout");
-  ok(b.tab[FAM].mp_preapproval_id === "pre-9" && b.tab[FAM].status === "pendente", "assinar: guarda a assinatura, mas só libera quando o Mercado Pago avisar");
-  Object.assign(b.tab[FAM], { status: "ativa", valido_ate: "2026-12-14T12:00:00Z" });
-  ok((await pedidoDoApp({ acao: "cancelar" }, deps({ id: "u2" }, "membro"))).status === 403, "cancelar: só o dono da família");
-  const c = await pedidoDoApp({ acao: "cancelar" }, deps({ id: "u1" }));
-  ok(c.status === 200 && pedidos.some((p) => p.method === "PUT" && p.cam === "/preapproval/pre-9" && p.body.status === "cancelled") && b.tab[FAM].status === "cancelada", "cancelar: cancela no Mercado Pago e mantém o acesso até o fim do período");
-  const bA = banco({ status: "pendente", valido_ate: null, pago: false, mp_preapproval_id: null, plano: "mensal" });
+  ok(r.status === 200 && r.dados.url.includes("pref_id=pref-9") && post.cam === "/checkout/preferences" && post.body.payer.email === "bia@x.com" && post.body.external_reference === FAM,
+    "assinar: cria o pagamento de 3 meses no Mercado Pago (Pix ou cartão) e devolve o link");
+  ok(b.tab[FAM].status === "pendente" && b.tab[FAM].mp_email === "bia@x.com", "assinar: só libera quando o Mercado Pago avisar que o pagamento foi aprovado");
+  Object.assign(b.tab[FAM], { status: "ativa", pago: true, valido_ate: new Date(Date.now() + 80 * 864e5).toISOString() });
+  const cedo = await pedidoDoApp({ acao: "assinar", email: "bia@x.com" }, deps({ id: "u1", email: "bia@x.com" }));
+  ok(cedo.status === 409 && cedo.dados.erro.includes("já está pago até"), "renovar com mais de 30 dias pela frente: avisa até quando já está pago");
+  Object.assign(b.tab[FAM], { valido_ate: new Date(Date.now() + 10 * 864e5).toISOString() });
+  ok((await pedidoDoApp({ acao: "assinar", email: "bia@x.com" }, deps({ id: "u1", email: "bia@x.com" }))).status === 200, "renovar faltando 10 dias: pode");
   pedidos.length = 0;
-  const rA = await pedidoDoApp({ acao: "assinar", email: "a@b.com", plano: "anual" }, { ...deps({ id: "u1", email: "a@b.com" }), ...bA, indicada: async () => true });
-  const postA = pedidos.find((p) => p.method === "POST");
-  ok(rA.status === 200 && bA.tab[FAM].plano === "anual" && postA.body.auto_recurring.frequency === 12 && postA.body.auto_recurring.free_trial && rA.dados.mesGratis, "assinar anual (família indicada): guarda o plano e pede o mês grátis");
-  const bVelho = banco({ status: "pendente", valido_ate: null, pago: false, mp_preapproval_id: null });
-  ok((await pedidoDoApp({ acao: "assinar", email: "a@b.com", plano: "anual" }, { ...deps({ id: "u1", email: "a@b.com" }), ...bVelho })).status === 409, "anual sem a migração 10: avisa em vez de quebrar");
-  const bPago = banco({ status: "cancelada", valido_ate: null, pago: true, mp_preapproval_id: null, plano: "mensal" });
-  pedidos.length = 0;
-  await pedidoDoApp({ acao: "assinar", email: "a@b.com" }, { ...deps({ id: "u1", email: "a@b.com" }), ...bPago, indicada: async () => true });
-  ok(!pedidos.find((p) => p.method === "POST").body.auto_recurring.free_trial, "mês grátis só na primeira assinatura (quem já pagou não ganha de novo)");
+  const bi = banco({ status: "pendente", valido_ate: null, pago: false, plano: "trimestral" });
+  const ri = await pedidoDoApp({ acao: "assinar", email: "a@b.com" }, { ...deps({ id: "u1", email: "a@b.com" }), ...bi, indicada: async () => true });
+  ok(ri.dados.bonus && pedidos.find((p) => p.method === "POST").body.items[0].title.includes("4 meses"), "família indicada: o pagamento já mostra 4 meses");
   const bc = banco({ status: "cortesia" });
-  ok((await pedidoDoApp({ acao: "assinar" }, { ...deps({ id: "u1", email: "a@b.com" }), ...bc })).status === 409, "família cortesia não precisa assinar");
+  ok((await pedidoDoApp({ acao: "assinar" }, { ...deps({ id: "u1", email: "a@b.com" }), ...bc })).status === 409, "família cortesia não precisa pagar");
+  // assinatura recorrente antiga: ainda dá para cancelar
+  const bv = banco({ status: "ativa", valido_ate: "2026-12-14T12:00:00Z", pago: true, mp_preapproval_id: "pre-9", plano: "mensal" });
+  ok((await pedidoDoApp({ acao: "cancelar" }, { ...deps({ id: "u2" }, "membro"), ...bv })).status === 403, "cancelar (assinatura antiga): só o dono da família");
+  pedidos.length = 0;
+  const c = await pedidoDoApp({ acao: "cancelar" }, { ...deps({ id: "u1" }), ...bv });
+  ok(c.status === 200 && pedidos.some((p) => p.method === "PUT" && p.cam === "/preapproval/pre-9" && p.body.status === "cancelled") && bv.tab[FAM].status === "cancelada", "cancelar (assinatura antiga): cancela no Mercado Pago e mantém o acesso até o fim do período");
 }
 
 // ---------- avisos de vencimento ----------

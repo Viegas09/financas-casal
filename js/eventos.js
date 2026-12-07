@@ -41,6 +41,7 @@ function ligarEventos() {
     $("#login-sub").textContent = cad ? "Se recebeu um convite, use o mesmo e-mail do convite." : "Entre com o seu e-mail e senha.";
     $("#lbl-nome").hidden = !cad;
     $("#lbl-senha2").hidden = !cad; $("#form-login").elements.senha2.required = cad;
+    $("#login-termos").hidden = !cad;
     $("#form-login").elements.senha.autocomplete = cad ? "new-password" : "current-password";
     $("#btn-login").textContent = cad ? "Criar conta" : "Entrar";
     $("#btn-esqueci").hidden = cad;

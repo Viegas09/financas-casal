@@ -1173,3 +1173,7 @@ button.saudacao:active .avatar { transform: scale(.94); }
 .recurso small { font-size: 13px; color: var(--text-2); line-height: 1.3; }
 /* leitura: nada menor que 12px nos textos de apoio */
 .ins-txt span, .muted.pequeno, .pequeno { font-size: max(13px, 1em); }
+/* aviso dos termos (cadastro e pagamento) */
+.termos-aviso { text-align: center; margin: 2px 0 8px; }
+.termos-aviso a { color: inherit; text-decoration: underline; }
+.banner.vence { background: var(--accent-soft); color: var(--accent-forte); }
