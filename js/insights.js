@@ -365,7 +365,7 @@ function renderCardDiagnostico() {
       ${s ? anelNota(s, 44) : `<span class="bola-cat">${svg("grafico")}</span>`}
       <div><small>${s ? `Saúde financeira ${esc(s.faixa.txt.toLowerCase())}` : "Diagnóstico do Plinc"}</small>
         <b class="diag-foco nivel-${principal.nivel}">${esc(principal.titulo)}</b></div>
-      ${s ? `<span class="diag-mascote mini${voltou ? " volta-azul" : ""}">${mascote(voltou ? "comemorando" : humorDaNota(s), 40, "", corDaNota(s))}</span>` : ""}
+      ${s ? `<span class="diag-mascote mini">${voltou ? mascoteVoltaAzul(40) : mascote(humorDaNota(s), 40, "", corDaNota(s), "pisca")}</span>` : ""}
       <span class="seta">›</span>
     </button>`;
 }
@@ -382,11 +382,11 @@ function renderDiagnostico() {
   const voltou = comp === compDe(new Date()) && voltouProAzul(s);
   el.innerHTML = `
     <article class="card diag-nota">
-      ${s ? `<div class="diag-topo">${anelNota(s, 72)}<div><small>Saúde financeira em ${mes}</small><b class="${s.faixa.cls}">${s.faixa.txt}</b><span class="muted pequeno">nota de 0 a 100</span></div><span class="diag-mascote${voltou ? " volta-azul" : ""}">${mascote(voltou ? "comemorando" : humorDaNota(s), 64, `A moedinha ${({ azul: "azul", amarelo: "amarela", vermelho: "vermelha" })[corDaNota(s)]}`, corDaNota(s))}</span></div>
+      ${s ? `<div class="diag-topo">${anelNota(s, 72)}<div><small>Saúde financeira em ${mes}</small><b class="${s.faixa.cls}">${s.faixa.txt}</b><span class="muted pequeno">nota de 0 a 100</span></div><span class="diag-mascote">${voltou ? mascoteVoltaAzul(64) : mascote(humorDaNota(s), 64, `A moedinha ${({ azul: "azul", amarelo: "amarela", vermelho: "vermelha" })[corDaNota(s)]}`, corDaNota(s), animDaNota(s))}</span></div>
       ${voltou ? `<p class="volta-azul-txt">Vocês voltaram para o azul! 🎉</p>` : ""}
       <ul class="pilares">${s.pilares.map((p) => `<li><div class="orc-linha"><span>${esc(p.nome)}</span><span>${p.nota}</span></div>
         <div class="meter-orc ${p.nota >= 70 ? "bom" : p.nota >= 40 ? "warn" : "crit"}"><span style="width:${Math.max(3, p.nota)}%"></span></div><small class="muted">${esc(p.txt)}</small></li>`).join("")}</ul>`
-      : `<div class="diag-topo"><span class="diag-mascote">${mascote("pensando", 64)}</span><p class="muted">Cadastre as rendas em Mais → Rendas para o Plinc calcular a nota de saúde financeira de vocês.</p></div>`}
+      : `<div class="diag-topo"><span class="diag-mascote">${mascote("pensando", 64, "", "azul", "vivo pensa")}</span><p class="muted">Cadastre as rendas em Mais → Rendas para o Plinc calcular a nota de saúde financeira de vocês.</p></div>`}
     </article>
     ${comp === compDe(new Date()) && s ? `<article class="card" id="card-previsao">${htmlPrevisao()}</article>` : ""}
     ${focos.length ? `<article class="card"><h2>Seus focos em ${mes}</h2><ul class="lista-ins">${focos.map(itemInsight).join("")}</ul></article>` : ""}

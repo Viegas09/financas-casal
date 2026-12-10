@@ -288,7 +288,8 @@ async function confirmarImportacao() {
     if (estado.migracao3) { g.cartao_id = c ? c.id : null; g.parcelas = 1; }
     return g;
   });
-  const btn = $("#imp-confirmar"); btn.disabled = true; btn.textContent = "Importando…";
+  const btn = $("#imp-confirmar"); btn.disabled = true;
+  btn.innerHTML = `<span class="btn-mascote">${mascote("feliz", 22, "", "azul", "gira")}</span>Importando…`;
   try {
     const novos = await db.inserirVarios("gastos", linhas);
     estado.gastos.push(...novos);

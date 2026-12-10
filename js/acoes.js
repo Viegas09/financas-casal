@@ -30,6 +30,17 @@ async function registrarPagamento(conta, valor, pagoEm) {
   render();
   animarPago(conta.id);
   toast(`${conta.nome} paga · ${fmt(valor)}`, { rotulo: "Desfazer", acao: () => removerPagamento(novo) });
+  comemorarContasEmDia();
+}
+
+/** Todas as contas do mês atual pagas: a moedinha comemora (uma vez por mês). */
+function comemorarContasEmDia() {
+  const comp = estado.mes;
+  if (comp !== compDe(new Date()) || lerPref("comemorou-contas", "") === comp) return;
+  const lista = contasDoMes(comp);
+  if (lista.length < 2 || lista.some((c) => c.status.chave !== "paga")) return;
+  gravarPref("comemorou-contas", comp);
+  momento("pula", `Todas as contas de ${nomeMes(comp, "mes")} pagas!`);
 }
 
 let pagandoConta = null;
@@ -516,7 +527,10 @@ async function salvarAporte(ev) {
     if ($("#modal-meta-detalhe").open) desenharMetaDetalhe();
     const meta = estado.metas.find((m) => m.id === dados.meta_id);
     const i = meta && infoMeta(meta);
-    toast(i && !i.falta ? `🎉 ${meta.nome}: meta alcançada!` : tipoAporte === "retirar" ? "Retirada registrada" : `Guardado! ${meta ? meta.nome + " em " + Math.floor(i.pct) + "%" : ""}`);
+    if (tipoAporte === "retirar") toast("Retirada registrada");
+    else if (i && !i.falta) momento("pula", `${meta.nome}: meta alcançada!`);
+    else if (editandoAporte) toast("Aporte atualizado");
+    else momento("cai", `Guardado! ${meta ? meta.nome + " em " + Math.floor(i.pct) + "%" : ""}`);
   } catch (e) { erro(e); }
 }
 async function excluirAporte() {
