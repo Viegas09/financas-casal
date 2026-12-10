@@ -23,7 +23,6 @@
       .fromTo(".hero h1 .linha > span", { yPercent: 110, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 1, ease: "power4.out", stagger: 0.12 }, 0.1)
       .fromTo(".hero [data-entra]", { y: 24, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.8, stagger: 0.08 }, 0.45)
       .fromTo("[data-celular-hero]", { y: 90, rotation: 5, autoAlpha: 0 }, { y: 0, rotation: 0, autoAlpha: 1, duration: 1.1 }, 0.55)
-      .fromTo(".mascote-hero", { y: 60, scale: 0.6, autoAlpha: 0, transformOrigin: "50% 100%" }, { y: 0, scale: 1, autoAlpha: 1, duration: 0.8, ease: "back.out(2)" }, 1.2)
       .fromTo(".notificacao", { y: 24, scale: 0.9, autoAlpha: 0 }, { y: 0, scale: 1, autoAlpha: 1, duration: 0.7, ease: "back.out(1.8)" }, 1.5)
       .add(function () { clearTimeout(seguranca); });
 
@@ -45,8 +44,29 @@
     };
     gsap.delayedCall(4.2, trocar);
 
-    // ---------- A moedinha flutua de leve ----------
-    gsap.to(".mascote-hero", { y: -10, duration: 1.8, ease: "sine.inOut", yoyo: true, repeat: -1, delay: 2 });
+    // ---------- A moedinha espia por trás do celular, dá oi e se esconde ----------
+    // Escondida = deslocada para trás do celular (que fica na frente dela). Às vezes espia mais do alto.
+    var masc = $(".mascote-hero"), svgM = masc && masc.querySelector("svg");
+    if (masc) {
+      var acenar = function () {
+        if (!svgM) return;
+        svgM.classList.remove("m-acena"); void svgM.getBoundingClientRect(); svgM.classList.add("m-acena");
+      };
+      // escondida = empurrada para a direita, atrás do celular (que fica na frente dela)
+      gsap.set(masc, { xPercent: 80, y: 0, rotation: 0, transformOrigin: "85% 100%", autoAlpha: 1 });
+      gsap.timeline({ repeat: -1, repeatDelay: 2.2, delay: 1.4 })
+        // 1) espia pela lateral esquerda, sobre a haste branca, inclinada, e acena
+        .to(masc, { xPercent: 0, rotation: -10, duration: 0.75, ease: "back.out(1.8)" })
+        .call(acenar)
+        .to(masc, { y: -6, duration: 0.45, yoyo: true, repeat: 3, ease: "sine.inOut" })
+        .to(masc, { xPercent: 80, rotation: 0, y: 0, duration: 0.5, ease: "power2.in" }, "+=0.2")
+        // 2) de vez em quando, a carinha aparece por cima do celular
+        .set(masc, { xPercent: 112, y: 0 }, "+=1.8")
+        .to(masc, { y: function () { return -(masc.offsetTop + masc.offsetHeight * 0.55); }, duration: 0.55, ease: "back.out(1.6)" })
+        .to(masc, { rotation: 8, duration: 0.3, yoyo: true, repeat: 3, ease: "sine.inOut" }, "+=0.2")
+        .to(masc, { y: 0, duration: 0.45, ease: "power2.in" }, "+=0.3")
+        .set(masc, { xPercent: 80 });
+    }
 
     // ---------- Faixa azul rolando sem parar ----------
     gsap.to(".faixa .trilho", { xPercent: -50, duration: 32, ease: "none", repeat: -1 });
