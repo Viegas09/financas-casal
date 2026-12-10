@@ -1,1 +1,1 @@
-versão: 2d58986 Site: a moedinha passeia pela tela toda (atravessa andando, espia pelas bordas, cai do alto fazendo plinc, para no canto e fala); some quando outra moedinha está à vista; tocar nela faz pular e falar. Pernas separadas no desenho para andar.
+versão: 602fb41 Site: a moedinha acompanha a rolagem pela lateral direita (anda enquanto rola, comenta cada seção) e some no topo, no Diagnóstico e no final, onde já tem moedinha
