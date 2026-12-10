@@ -379,10 +379,10 @@ function renderDiagnostico() {
   const sinal = (x, fmtX) => (x > 0 ? "+" : x < 0 ? "−" : "") + fmtX(Math.abs(x));
   el.innerHTML = `
     <article class="card diag-nota">
-      ${s ? `<div class="diag-topo">${anelNota(s, 72)}<div><small>Saúde financeira em ${mes}</small><b class="${s.faixa.cls}">${s.faixa.txt}</b><span class="muted pequeno">nota de 0 a 100</span></div></div>
+      ${s ? `<div class="diag-topo">${anelNota(s, 72)}<div><small>Saúde financeira em ${mes}</small><b class="${s.faixa.cls}">${s.faixa.txt}</b><span class="muted pequeno">nota de 0 a 100</span></div><span class="diag-mascote">${mascote(humorDaNota(s), 64)}</span></div>
       <ul class="pilares">${s.pilares.map((p) => `<li><div class="orc-linha"><span>${esc(p.nome)}</span><span>${p.nota}</span></div>
         <div class="meter-orc ${p.nota >= 70 ? "bom" : p.nota >= 40 ? "warn" : "crit"}"><span style="width:${Math.max(3, p.nota)}%"></span></div><small class="muted">${esc(p.txt)}</small></li>`).join("")}</ul>`
-      : `<p class="muted">Cadastre as rendas em Mais → Rendas para o Plinc calcular a nota de saúde financeira de vocês.</p>`}
+      : `<div class="diag-topo"><span class="diag-mascote">${mascote("pensando", 64)}</span><p class="muted">Cadastre as rendas em Mais → Rendas para o Plinc calcular a nota de saúde financeira de vocês.</p></div>`}
     </article>
     ${comp === compDe(new Date()) && s ? `<article class="card" id="card-previsao">${htmlPrevisao()}</article>` : ""}
     ${focos.length ? `<article class="card"><h2>Seus focos em ${mes}</h2><ul class="lista-ins">${focos.map(itemInsight).join("")}</ul></article>` : ""}

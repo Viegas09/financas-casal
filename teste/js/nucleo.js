@@ -118,7 +118,9 @@ const ACAO_EXCLUIR = () => `<button type="button" class="swipe-acao" data-exclui
 const bolaIcone = (conta) => `<span class="bola-cat" aria-hidden="true">${svg(iconeDe(conta.categoria, conta.nome))}</span>`;
 const vazio = (icone, titulo, texto, acao) => `
   <li class="estado-vazio">
-    <span class="ev-ic">${svg(icone)}</span>
+    ${typeof mascote === "function"
+      ? `<span class="ev-mascote">${mascote(icone === "festa" ? "comemorando" : "feliz", 72)}</span>`
+      : `<span class="ev-ic">${svg(icone)}</span>`}
     <strong>${titulo}</strong>
     ${texto ? `<span>${texto}</span>` : ""}
     ${acao ? `<button class="btn btn-primary" data-acao="${acao[0]}">${acao[1]}</button>` : ""}

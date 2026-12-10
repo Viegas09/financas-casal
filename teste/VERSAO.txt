@@ -1,1 +1,1 @@
-versão: f73b733 Plinc: R$ 19,90 a cada 3 meses (Pix ou cartão, sem renovação automática) + Termos e Privacidade
+versão: 449ddba Moedinha, a mascote do Plinc: login, bloqueio, assinatura, tutorial, telas vazias, Diagnóstico (humor pela nota) e site (topo e final)
