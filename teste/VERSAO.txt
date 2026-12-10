@@ -1,1 +1,1 @@
-versão: 525cff3 Moedinha muda de cor pela nota: azul (Ótima/Boa), amarela (Atenção), vermelha (Precisa de cuidado); comemora quando a família volta para o azul
+versão: 3cd9d96 Marca nova (o p de moeda): ícones, favicon, abertura do app, site com o símbolo gigante no topo, seção do Diagnóstico com a moedinha nas 3 cores, imagem de compartilhamento
