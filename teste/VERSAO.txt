@@ -1,1 +1,1 @@
-versão: e796cee Moedinha em movimento: respira e pisca; acena no login e no tutorial; humor da nota no Diagnóstico; volta para o azul com troca de cor; Guardar → cai no cofre (plinc!); meta alcançada e contas do mês pagas → comemora; importar → gira; reage ao toque. Site: topo acenando, cartões do Diagnóstico animam ao aparecer, final comemorando
+versão: 3b0f345 Imagem de compartilhamento nova: tudo no centro (aparece inteira no corte quadrado do WhatsApp) + og:site_name, og:url, og:locale e texto alternativo
