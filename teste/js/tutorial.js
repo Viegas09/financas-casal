@@ -47,7 +47,7 @@ function abrirTutorial(inicio = 0) {
   const passos = passosIniciais();
   $("#tut-trilho").innerHTML = TUTORIAL.map((t, i) => `
     <section class="tut-slide" data-i="${i}" aria-label="${esc(t.titulo)}">
-      ${t.mascote ? `<div class="tut-ilustra tut-mascote">${mascote(t.mascote, 104)}</div>` : `<div class="tut-ilustra ${t.cor}"><span>${svg(t.ic)}</span></div>`}
+      ${t.mascote ? `<div class="tut-ilustra tut-mascote">${mascote(t.mascote, 104, "", "azul", t.mascote === "feliz" ? "vivo acena" : "vivo pula")}</div>` : `<div class="tut-ilustra ${t.cor}"><span>${svg(t.ic)}</span></div>`}
       <h2>${esc(t.titulo)}</h2>
       <p>${esc(t.texto)}</p>
       ${t.itens ? `<ul class="tut-itens">${t.itens.filter((x) => !x.includes("{PESSOAS}") || PESSOAS.length > 1).map((x) => `<li>${esc(x.replace("{PESSOAS}", ["Todos", ...PESSOAS].join(" / ")))}</li>`).join("")}</ul>` : ""}

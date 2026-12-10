@@ -1,1 +1,1 @@
-versão: 3cd9d96 Marca nova (o p de moeda): ícones, favicon, abertura do app, site com o símbolo gigante no topo, seção do Diagnóstico com a moedinha nas 3 cores, imagem de compartilhamento
+versão: e796cee Moedinha em movimento: respira e pisca; acena no login e no tutorial; humor da nota no Diagnóstico; volta para o azul com troca de cor; Guardar → cai no cofre (plinc!); meta alcançada e contas do mês pagas → comemora; importar → gira; reage ao toque. Site: topo acenando, cartões do Diagnóstico animam ao aparecer, final comemorando
