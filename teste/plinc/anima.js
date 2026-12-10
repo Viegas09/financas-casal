@@ -70,59 +70,104 @@
 
     // ---------- A moedinha acompanha a rolagem da página ----------
     // Fica na lateral direita e desce/sobe junto com a página (a altura dela mostra onde você está),
-    // mexendo as perninhas enquanto rola. Parada, comenta a seção. Some onde já tem moedinha (topo, Diagnóstico, final).
+    // mexendo as perninhas enquanto rola e comentando cada seção. No topo ela some (ali já tem a moedinha
+    // espiando atrás do celular). No Diagnóstico ela vai andando até o cartão azul e fica lá, ao lado da
+    // amarela e da vermelha; no final ela vai até o lugar dela e comemora. Rolou para fora, ela volta para a lateral.
     var tpl = $("#tpl-amiga");
     if (tpl) {
       document.body.appendChild(tpl.content.cloneNode(true));
-      var amiga = $(".amiga"), corpoA = $(".amiga-corpo"), svgA = corpoA.querySelector("svg"), fala = $(".amiga-fala");
+      raiz.classList.add("amiga-ativa");
+      var amiga = $(".amiga"), corpoA = $(".amiga-corpo"), fala = $(".amiga-fala");
+      var cara = { feliz: $(".a-feliz", amiga), festa: $(".a-festa", amiga) };
+      var svgDe = function (k) { return cara[k].querySelector("svg"); };
       amiga.classList.add("na-dir"); // o balão de fala abre para dentro da tela
       var W = function () { return amiga.offsetWidth; }, H = function () { return amiga.offsetHeight; };
       var celular = function () { return window.innerWidth <= 600; };
-      var xDentro = function () { return celular() ? window.innerWidth - W() * 0.8 : window.innerWidth - W() - 18; };
-      var xFora = function () { return window.innerWidth + 12; };
-      var yAlvo = function () {
+      var yTrilho = function () {
         var max = document.documentElement.scrollHeight - window.innerHeight;
         var p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
         var topo = 88, base = window.innerHeight - H() - 14;
         return topo + (base - topo) * p;
       };
-      var anda = function (sim) { svgA.classList.toggle("m-anda", sim); };
-      var acena = function () { svgA.classList.remove("m-acena"); void svgA.getBoundingClientRect(); svgA.classList.add("m-acena"); };
+      var mostrarCara = function (k) { cara.feliz.hidden = k !== "feliz"; cara.festa.hidden = k !== "festa"; };
+      var acena = function () { var s = svgDe("feliz"); s.classList.remove("m-acena"); void s.getBoundingClientRect(); s.classList.add("m-acena"); };
       var diz = function (txt, ms) {
         fala.textContent = txt; fala.classList.add("mostra");
         clearTimeout(diz.t); diz.t = setTimeout(function () { fala.classList.remove("mostra"); }, ms || 2200);
       };
-      gsap.set(amiga, { x: xFora(), y: yAlvo(), autoAlpha: 1, transformOrigin: "50% 100%" });
-      var irY = gsap.quickTo(amiga, "y", { duration: 0.7, ease: "power3.out" });
-      var irX = gsap.quickTo(amiga, "x", { duration: 0.55, ease: "back.out(1.4)" });
 
-      // onde já tem moedinha, ela sai de cena
-      var escondida = true, vistas = new Set();
-      var atualizar = function () {
-        var esconder = vistas.size > 0;
-        if (esconder === escondida) return;
-        escondida = esconder;
-        irX(esconder ? xFora() : xDentro());
-        if (esconder) fala.classList.remove("mostra"); else gsap.delayedCall(0.5, acena);
+      // os lugares dela na página
+      var LUGARES = [
+        { secao: $("#diagnostico"), alvo: $("#diagnostico .diag-cartao.azul .boneco"),
+          chegou: function () { mostrarCara("feliz"); acena(); diz("No azul é comigo!"); } },
+        { secao: $(".final"), alvo: $(".mascote-final"),
+          chegou: function () { mostrarCara("festa"); svgDe("festa").classList.add("m-pula"); diz("Bora pro azul! 🎉", 2600); } }
+      ].filter(function (l) { return l.secao && l.alvo; });
+      var noTopo = false, lugarAtivo = null, chegou = false;
+      var io = new IntersectionObserver(function (es) {
+        es.forEach(function (e) {
+          if (e.target.classList.contains("hero")) { noTopo = e.isIntersecting; return; }
+          var l = LUGARES.find(function (x) { return x.secao === e.target; });
+          if (!l) return;
+          if (e.isIntersecting) lugarAtivo = l;
+          else if (lugarAtivo === l) lugarAtivo = null;
+        });
+      }, { threshold: 0.35 });
+      io.observe($(".hero"));
+      LUGARES.forEach(function (l) { io.observe(l.secao); });
+
+      // a cada quadro: vai suave até onde deve estar; no lugar dela, gruda nele enquanto a página rola
+      var pos = { x: window.innerWidth + 12, y: yTrilho(), s: 1 }, ultimoY = window.scrollY, inclina = 0;
+      gsap.set(amiga, { x: pos.x, y: pos.y, autoAlpha: 1 });
+      var deixarLugar = function () {
+        chegou = false;
+        svgDe("festa").classList.remove("m-pula");
+        mostrarCara("feliz");
       };
-      var ioMoedinhas = new IntersectionObserver(function (es) {
-        es.forEach(function (e) { if (e.isIntersecting) vistas.add(e.target); else vistas.delete(e.target); });
-        atualizar();
-      }, { threshold: 0.15 });
-      $$(".hero, #diagnostico, .final").forEach(function (el) { ioMoedinhas.observe(el); });
-
-      // rolando: acompanha, inclina para o lado em que a página vai e mexe as pernas
-      var ultimoY = window.scrollY, parado;
-      window.addEventListener("scroll", function () {
-        irY(yAlvo());
-        if (escondida) return;
-        var desce = window.scrollY > ultimoY; ultimoY = window.scrollY;
-        anda(true);
-        gsap.to(amiga, { rotation: desce ? 7 : -7, duration: 0.25, overwrite: "auto" });
-        clearTimeout(parado);
-        parado = setTimeout(function () { anda(false); gsap.to(amiga, { rotation: 0, duration: 0.4, ease: "back.out(2)" }); }, 180);
-      }, { passive: true });
-      window.addEventListener("resize", function () { irX(escondida ? xFora() : xDentro()); irY(yAlvo()); });
+      // Movimento: na vertical ela acompanha a página (desce/sobe junto); na horizontal ela CAMINHA,
+      // em velocidade constante, só depois de chegar na altura certa. No lugar dela, gruda nele.
+      var VEL = 260; // px por segundo, caminhando
+      gsap.ticker.add(function (tempo, dtMs) {
+        var dt = Math.min(dtMs, 50) / 1000;
+        var alvo, grudar = false;
+        if (lugarAtivo) {
+          var r = lugarAtivo.alvo.getBoundingClientRect();
+          alvo = { x: r.left, y: r.top, s: r.width / W() };
+          grudar = chegou;
+        } else {
+          if (chegou) deixarLugar();
+          alvo = { x: noTopo ? window.innerWidth + 12 : (celular() ? window.innerWidth - W() * 0.8 : window.innerWidth - W() - 18), y: yTrilho(), s: 1 };
+        }
+        var dx = alvo.x - pos.x, dy = alvo.y - pos.y, andando = false;
+        if (grudar) { pos.x = alvo.x; pos.y = alvo.y; pos.s = alvo.s; }
+        else {
+          // vertical: acompanha a página
+          pos.y += dy * Math.min(1, dt * 9);
+          // horizontal: caminha quando já está quase na altura (ou sai/entra pela borda direita direto)
+          var saindoOuEntrando = alvo.x > window.innerWidth || pos.x > window.innerWidth;
+          if (Math.abs(dx) > 0.5 && (Math.abs(dy) < 40 || saindoOuEntrando)) {
+            var passo = Math.min(Math.abs(dx), VEL * dt * (saindoOuEntrando ? 1.6 : 1));
+            pos.x += Math.sign(dx) * passo;
+            andando = !saindoOuEntrando || pos.x < window.innerWidth;
+          }
+          // cresce/encolhe aos poucos até o tamanho do lugar
+          pos.s += (alvo.s - pos.s) * Math.min(1, dt * 4);
+          if (lugarAtivo && Math.abs(alvo.x - pos.x) < 1 && Math.abs(alvo.y - pos.y) < 1.5 && Math.abs(alvo.s - pos.s) < 0.02) {
+            chegou = true; pos.x = alvo.x; pos.y = alvo.y; pos.s = alvo.s; lugarAtivo.chegou();
+          }
+        }
+        var rolou = window.scrollY - ultimoY; ultimoY = window.scrollY;
+        var rolando = Math.abs(rolou) > 0.5 && !grudar;
+        svgDe("feliz").classList.toggle("m-anda", andando || rolando);
+        // inclina para o lado em que caminha; rolando, para o lado da página
+        var alvoInc = grudar ? 0 : andando ? Math.sign(dx) * 7 : Math.max(-7, Math.min(7, rolou * 0.25));
+        inclina += (alvoInc - inclina) * 0.2;
+        gsap.set(amiga, { x: pos.x, y: pos.y, scale: pos.s });
+        // o balão de fala abre sempre para o lado de dentro da tela
+        var naEsquerda = pos.x + W() * pos.s / 2 < window.innerWidth / 2;
+        if (amiga.classList.contains("na-esq") !== naEsquerda) { amiga.classList.toggle("na-esq", naEsquerda); amiga.classList.toggle("na-dir", !naEsquerda); }
+        gsap.set(corpoA, { rotation: inclina, transformOrigin: "50% 100%" });
+      });
 
       // parada numa seção, ela comenta (uma vez por seção)
       var FALAS = [
@@ -141,7 +186,7 @@
           var f = FALAS.find(function (x) { return e.target.matches(x[0]); });
           if (!f) return;
           setTimeout(function () {
-            if (escondida || ditas.has(e.target)) return;
+            if (noTopo || lugarAtivo || ditas.has(e.target)) return;
             ditas.add(e.target); acena(); diz(f[1]);
           }, 700);
         });
@@ -151,7 +196,8 @@
       // tocar nela: pulinho e uma frase
       var SOLTAS = ["Oi! 👋", "Toda moeda conta!", "Já pagou a luz?", "Bora ficar no azul!", "Plinc!"];
       corpoA.addEventListener("pointerdown", function () {
-        svgA.classList.remove("m-toque"); void svgA.getBoundingClientRect(); svgA.classList.add("m-toque");
+        var sv = cara.festa.hidden ? svgDe("feliz") : svgDe("festa");
+        sv.classList.remove("m-toque"); void sv.getBoundingClientRect(); sv.classList.add("m-toque");
         diz(SOLTAS[Math.floor(Math.random() * SOLTAS.length)], 1600);
       });
     }

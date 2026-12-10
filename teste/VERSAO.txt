@@ -1,1 +1,1 @@
-versão: 602fb41 Site: a moedinha acompanha a rolagem pela lateral direita (anda enquanto rola, comenta cada seção) e some no topo, no Diagnóstico e no final, onde já tem moedinha
+versão: 3f1eedc Site: a moedinha caminha (velocidade constante, perninhas mexendo) até o lugar dela no Diagnóstico e no final, em vez de deslizar
