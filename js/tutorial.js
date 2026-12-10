@@ -5,7 +5,7 @@
 // TUTORIAL
 // ================================================================
 const TUTORIAL = [
-  { ic: "moeda", cor: "azul", titulo: "Bem-vindos ao Plinc",
+  { ic: "moeda", cor: "azul", mascote: "feliz", titulo: "Bem-vindos ao Plinc",
     texto: "Um lugar só para as contas fixas, os gastos do dia a dia, os cartões e as metas de vocês dois. Tudo o que um lança, o outro vê na hora.",
     itens: ["Use as setas ‹ › no topo para mudar o mês", "Toque no ? a qualquer momento para rever este tutorial"] },
   { ic: "casa", cor: "azul", titulo: "Início: o resumo do mês", ir: "inicio",
@@ -26,7 +26,7 @@ const TUTORIAL = [
   { ic: "etiqueta", cor: "azul", titulo: "Mais: cadastros e análises", ir: "mais",
     texto: "Tudo o que se cadastra uma vez fica aqui.",
     itens: ["Contas fixas, rendas (salários), orçamentos e cartões", "Análises e gráficos: categorias, quem paga o quê, 6 meses", "Exportar tudo em CSV (abre no Excel)", "Este tutorial também fica aqui", "Seu perfil (toque no seu nome no topo): senha, Face ID, família e assinatura"] },
-  { ic: "festa", cor: "verde", titulo: "Primeiros passos", checklist: true,
+  { ic: "festa", cor: "verde", mascote: "comemorando", titulo: "Primeiros passos", checklist: true,
     texto: "Façam nesta ordem e o painel fica completo. Os itens se marcam sozinhos." }
 ];
 
@@ -47,7 +47,7 @@ function abrirTutorial(inicio = 0) {
   const passos = passosIniciais();
   $("#tut-trilho").innerHTML = TUTORIAL.map((t, i) => `
     <section class="tut-slide" data-i="${i}" aria-label="${esc(t.titulo)}">
-      <div class="tut-ilustra ${t.cor}"><span>${svg(t.ic)}</span></div>
+      ${t.mascote ? `<div class="tut-ilustra tut-mascote">${mascote(t.mascote, 104)}</div>` : `<div class="tut-ilustra ${t.cor}"><span>${svg(t.ic)}</span></div>`}
       <h2>${esc(t.titulo)}</h2>
       <p>${esc(t.texto)}</p>
       ${t.itens ? `<ul class="tut-itens">${t.itens.filter((x) => !x.includes("{PESSOAS}") || PESSOAS.length > 1).map((x) => `<li>${esc(x.replace("{PESSOAS}", ["Todos", ...PESSOAS].join(" / ")))}</li>`).join("")}</ul>` : ""}
