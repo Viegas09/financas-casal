@@ -98,9 +98,9 @@
 
       // os lugares dela na página
       var LUGARES = [
-        { secao: $("#diagnostico"), alvo: $("#diagnostico .diag-cartao.azul .boneco"),
+        { id: "diag", secao: $("#diagnostico"), alvo: $("#diagnostico .diag-cartao.azul .boneco"),
           chegou: function () { mostrarCara("feliz"); acena(); diz("No azul é comigo!"); } },
-        { secao: $(".final"), alvo: $(".mascote-final"),
+        { id: "final", secao: $(".final"), alvo: $(".mascote-final"),
           chegou: function () { mostrarCara("festa"); svgDe("festa").classList.add("m-pula"); diz("Bora pro azul! 🎉", 2600); } }
       ].filter(function (l) { return l.secao && l.alvo; });
       var noTopo = false, lugarAtivo = null, chegou = false;
@@ -119,7 +119,11 @@
       // a cada quadro: vai suave até onde deve estar; no lugar dela, gruda nele enquanto a página rola
       var pos = { x: window.innerWidth + 12, y: yTrilho(), s: 1 }, ultimoY = window.scrollY, inclina = 0;
       gsap.set(amiga, { x: pos.x, y: pos.y, autoAlpha: 1 });
+      // rota pela borda: para chegar no cartão azul (à esquerda) sem passar por cima da amarela e da vermelha,
+      // ela sai pela direita da tela e entra pela esquerda; para voltar à lateral, faz o caminho inverso.
+      var rota = null, ultimoLugar = null, lugarDaRota = null;
       var deixarLugar = function () {
+        if (ultimoLugar && ultimoLugar.id === "diag") rota = { sai: "esq" };
         chegou = false;
         svgDe("festa").classList.remove("m-pula");
         mostrarCara("feliz");
@@ -130,6 +134,13 @@
       gsap.ticker.add(function (tempo, dtMs) {
         var dt = Math.min(dtMs, 50) / 1000;
         var alvo, grudar = false;
+        // começou a ir para o cartão azul vindo da direita: sai pela direita e entra pela esquerda
+        if (lugarAtivo && !chegou && lugarAtivo !== lugarDaRota) {
+          lugarDaRota = lugarAtivo;
+          var rr = lugarAtivo.alvo.getBoundingClientRect();
+          rota = (lugarAtivo.id === "diag" && pos.x > rr.left + 10) ? { sai: "dir" } : null;
+        }
+        if (!lugarAtivo) lugarDaRota = null;
         if (lugarAtivo) {
           var r = lugarAtivo.alvo.getBoundingClientRect();
           alvo = { x: r.left, y: r.top, s: r.width / W() };
@@ -138,22 +149,30 @@
           if (chegou) deixarLugar();
           alvo = { x: noTopo ? window.innerWidth + 12 : (celular() ? window.innerWidth - W() * 0.8 : window.innerWidth - W() - 18), y: yTrilho(), s: 1 };
         }
+        // na rota pela borda, o alvo horizontal é primeiro a borda da tela; ao chegar nela, aparece do outro lado
+        var largura = W() * pos.s;
+        if (rota && !grudar) {
+          var bordaX = rota.sai === "dir" ? window.innerWidth + 20 : -largura - 20;
+          if (Math.abs(bordaX - pos.x) < 1) { pos.x = rota.sai === "dir" ? -largura - 20 : window.innerWidth + 20; rota = null; }
+          else alvo = { x: bordaX, y: alvo.y, s: alvo.s };
+        }
         var dx = alvo.x - pos.x, dy = alvo.y - pos.y, andando = false;
         if (grudar) { pos.x = alvo.x; pos.y = alvo.y; pos.s = alvo.s; }
         else {
           // vertical: acompanha a página
           pos.y += dy * Math.min(1, dt * 9);
           // horizontal: caminha quando já está quase na altura (ou sai/entra pela borda direita direto)
-          var saindoOuEntrando = alvo.x > window.innerWidth || pos.x > window.innerWidth;
+          var fora = function (x) { return x > window.innerWidth || x < -largura; };
+          var saindoOuEntrando = fora(alvo.x) || fora(pos.x);
           if (Math.abs(dx) > 0.5 && (Math.abs(dy) < 40 || saindoOuEntrando)) {
             var passo = Math.min(Math.abs(dx), VEL * dt * (saindoOuEntrando ? 1.6 : 1));
             pos.x += Math.sign(dx) * passo;
-            andando = !saindoOuEntrando || pos.x < window.innerWidth;
+            andando = !fora(pos.x);
           }
           // cresce/encolhe aos poucos até o tamanho do lugar
           pos.s += (alvo.s - pos.s) * Math.min(1, dt * 4);
           if (lugarAtivo && Math.abs(alvo.x - pos.x) < 1 && Math.abs(alvo.y - pos.y) < 1.5 && Math.abs(alvo.s - pos.s) < 0.02) {
-            chegou = true; pos.x = alvo.x; pos.y = alvo.y; pos.s = alvo.s; lugarAtivo.chegou();
+            chegou = true; ultimoLugar = lugarAtivo; pos.x = alvo.x; pos.y = alvo.y; pos.s = alvo.s; lugarAtivo.chegou();
           }
         }
         var rolou = window.scrollY - ultimoY; ultimoY = window.scrollY;
