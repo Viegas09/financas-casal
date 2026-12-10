@@ -1,1 +1,1 @@
-versão: c6e8e0d Site: a moedinha se esconde atrás do celular, espia pela esquerda (sobre a haste) e acena, e às vezes aparece por cima do celular
+versão: 2d58986 Site: a moedinha passeia pela tela toda (atravessa andando, espia pelas bordas, cai do alto fazendo plinc, para no canto e fala); some quando outra moedinha está à vista; tocar nela faz pular e falar. Pernas separadas no desenho para andar.
