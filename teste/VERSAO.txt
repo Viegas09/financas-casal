@@ -1,1 +1,1 @@
-versão: 3b0f345 Imagem de compartilhamento nova: tudo no centro (aparece inteira no corte quadrado do WhatsApp) + og:site_name, og:url, og:locale e texto alternativo
+versão: 0df5a8f Prévia de compartilhamento: um só conjunto de og:* (o script de publicação), apontando para a imagem nova; og.jpg antigo também com a imagem nova
