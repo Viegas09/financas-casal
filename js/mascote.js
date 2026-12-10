@@ -5,7 +5,7 @@
  *   A cor só muda onde ela lê a nota (Diagnóstico e cartão do Início); no resto ela é sempre azul.
  * Movimento (classes no <svg>, animações em css/style.css, seção "a moedinha em movimento"):
  *   "vivo" respira e pisca · "pisca" só pisca · "acena" · "pula" (comemora) · "pensa" · "atenta"
- *   "gira" (carregando) · "cai" (cai no cofre e faz plinc). Combine com espaço: "vivo acena".
+ *   "gira" (carregando) · "cai" (cai no cofre e faz plinc) · "anda" (só no site, passeando). Combine com espaço: "vivo acena".
  *   Regra: no app o movimento é reação a um momento: roda uma vez e volta a só respirar.
  *   mascote("feliz", 96)                                → texto SVG
  *   mascote("pensando", 64, "", "amarelo", "vivo pensa") → amarela, pensando, com movimento
@@ -72,8 +72,8 @@ function mascote(humor = "feliz", tamanho = 96, rotulo = "", cor = "azul", anim 
   ${plinc}${confete}
   <g class="mg-sombra"><ellipse cx="100" cy="208" rx="58" ry="10" fill="url(#${p}s)"/></g>
   <g class="mg-corpo">${bolhas}${bracos}
-  <path d="M88 166 L86 192 M112 166 L114 192" stroke="url(#${p}m)" stroke-width="20" stroke-linecap="round"/>
-  <ellipse cx="84" cy="198" rx="15" ry="8.5" fill="url(#${p}m)"/><ellipse cx="116" cy="198" rx="15" ry="8.5" fill="url(#${p}m)"/>
+  <g class="mg-pe-e"><path d="M88 166 L86 192" stroke="url(#${p}m)" stroke-width="20" stroke-linecap="round"/><ellipse cx="84" cy="198" rx="15" ry="8.5" fill="url(#${p}m)"/></g>
+  <g class="mg-pe-d"><path d="M112 166 L114 192" stroke="url(#${p}m)" stroke-width="20" stroke-linecap="round"/><ellipse cx="116" cy="198" rx="15" ry="8.5" fill="url(#${p}m)"/></g>
   <circle cx="100" cy="100" r="74" fill="url(#${p}c)"/>
   <circle cx="100" cy="100" r="66" fill="url(#${p}f)"/>
   <circle cx="100" cy="100" r="66" fill="none" stroke="url(#${p}r)" stroke-width="7"/>
