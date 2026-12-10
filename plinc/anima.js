@@ -68,87 +68,92 @@
         .set(masc, { xPercent: 80 });
     }
 
-    // ---------- A moedinha passeia pela tela toda ----------
-    // Anda pelo rodapé da tela, espia pelas bordas, cai do alto e para no canto para dar oi.
-    // Sai de cena enquanto outra moedinha estiver à vista (topo, Diagnóstico, final), para não ficar repetida.
+    // ---------- A moedinha acompanha a rolagem da página ----------
+    // Fica na lateral direita e desce/sobe junto com a página (a altura dela mostra onde você está),
+    // mexendo as perninhas enquanto rola. Parada, comenta a seção. Some onde já tem moedinha (topo, Diagnóstico, final).
     var tpl = $("#tpl-amiga");
     if (tpl) {
       document.body.appendChild(tpl.content.cloneNode(true));
       var amiga = $(".amiga"), corpoA = $(".amiga-corpo"), svgA = corpoA.querySelector("svg"), fala = $(".amiga-fala");
-      var FRASES = ["Oi! 👋", "Toda moeda conta!", "Já pagou a luz?", "Bora ficar no azul!", "Plinc!", "Guardou hoje?", "Vem ver o app!"];
-      var vistas = new Set();
-      var io = new IntersectionObserver(function (es) {
-        es.forEach(function (e) { if (e.isIntersecting) vistas.add(e.target); else vistas.delete(e.target); });
-      }, { threshold: 0.15 });
-      $$(".hero, #diagnostico, .final").forEach(function (el) { io.observe(el); });
+      amiga.classList.add("na-dir"); // o balão de fala abre para dentro da tela
       var W = function () { return amiga.offsetWidth; }, H = function () { return amiga.offsetHeight; };
-      var chao = function () { return window.innerHeight - H() - 6; };
-      var rnd = function (a, b) { return a + Math.random() * (b - a); };
+      var celular = function () { return window.innerWidth <= 600; };
+      var xDentro = function () { return celular() ? window.innerWidth - W() * 0.8 : window.innerWidth - W() - 18; };
+      var xFora = function () { return window.innerWidth + 12; };
+      var yAlvo = function () {
+        var max = document.documentElement.scrollHeight - window.innerHeight;
+        var p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+        var topo = 88, base = window.innerHeight - H() - 14;
+        return topo + (base - topo) * p;
+      };
       var anda = function (sim) { svgA.classList.toggle("m-anda", sim); };
-      var olha = function (paraEsquerda) { amiga.classList.toggle("vira", !paraEsquerda); }; // o desenho olha para a esquerda quando virado
+      var acena = function () { svgA.classList.remove("m-acena"); void svgA.getBoundingClientRect(); svgA.classList.add("m-acena"); };
       var diz = function (txt, ms) {
         fala.textContent = txt; fala.classList.add("mostra");
-        clearTimeout(diz.t); diz.t = setTimeout(function () { fala.classList.remove("mostra"); }, ms || 1800);
+        clearTimeout(diz.t); diz.t = setTimeout(function () { fala.classList.remove("mostra"); }, ms || 2200);
       };
-      var acena = function () { svgA.classList.remove("m-acena"); void svgA.getBoundingClientRect(); svgA.classList.add("m-acena"); };
-      // anda de "de" até "ate" (px) na velocidade "vel" (px por segundo)
-      var andarAte = function (tl, de, ate, vel) {
-        tl.call(function () { olha(ate < de); anda(true); })
-          .to(amiga, { x: ate, duration: Math.abs(ate - de) / (vel || 130), ease: "none" })
-          .call(function () { anda(false); });
+      gsap.set(amiga, { x: xFora(), y: yAlvo(), autoAlpha: 1, transformOrigin: "50% 100%" });
+      var irY = gsap.quickTo(amiga, "y", { duration: 0.7, ease: "power3.out" });
+      var irX = gsap.quickTo(amiga, "x", { duration: 0.55, ease: "back.out(1.4)" });
+
+      // onde já tem moedinha, ela sai de cena
+      var escondida = true, vistas = new Set();
+      var atualizar = function () {
+        var esconder = vistas.size > 0;
+        if (esconder === escondida) return;
+        escondida = esconder;
+        irX(esconder ? xFora() : xDentro());
+        if (esconder) fala.classList.remove("mostra"); else gsap.delayedCall(0.5, acena);
       };
-      // ----- as voltas -----
-      var VOLTAS = [
-        function atravessa() { // atravessa a tela andando pelo rodapé
-          var daEsq = Math.random() < 0.5, tl = gsap.timeline(), de = daEsq ? -W() : window.innerWidth, ate = daEsq ? window.innerWidth : -W();
-          tl.set(amiga, { autoAlpha: 1, rotation: 0, y: chao(), x: de });
-          andarAte(tl, de, ate, 140);
-          return tl;
-        },
-        function espiaBorda() { // espia pela borda da tela, inclinada, e acena
-          var esq = Math.random() < 0.5, y = rnd(0.25, 0.6) * window.innerHeight, tl = gsap.timeline();
-          tl.set(amiga, { autoAlpha: 1, y: y, x: esq ? -W() : window.innerWidth, rotation: 0, transformOrigin: esq ? "100% 100%" : "0% 100%" })
-            .call(function () { olha(!esq); amiga.classList.add(esq ? "na-esq" : "na-dir"); })
-            .to(amiga, { x: esq ? -W() * 0.4 : window.innerWidth - W() * 0.6, rotation: esq ? 14 : -14, duration: 0.6, ease: "back.out(1.8)" })
-            .call(function () { acena(); diz(FRASES[0]); })
-            .to(amiga, { x: esq ? -W() : window.innerWidth, rotation: 0, duration: 0.45, ease: "power2.in" }, "+=2.2");
-          return tl;
-        },
-        function caiDoAlto() { // cai do alto, quica, faz plinc e sai andando
-          var x0 = rnd(0.2, 0.75) * window.innerWidth, tl = gsap.timeline();
-          tl.set(amiga, { autoAlpha: 1, x: x0, y: -H() - 20, rotation: 0 })
-            .to(amiga, { y: chao(), duration: 0.9, ease: "bounce.out" })
-            .call(function () { diz("Plinc!"); }, null, 0.45)
-            .to({}, { duration: 1.2 });
-          andarAte(tl, x0, x0 > window.innerWidth / 2 ? window.innerWidth : -W(), 160);
-          return tl;
-        },
-        function paraNoCanto() { // entra pelo canto, para, acena, fala e vai embora
-          var tl = gsap.timeline(), parada = window.innerWidth - W() - 28;
-          tl.set(amiga, { autoAlpha: 1, rotation: 0, y: chao(), x: window.innerWidth });
-          andarAte(tl, window.innerWidth, parada, 120);
-          tl.call(function () { olha(true); acena(); diz(FRASES[1 + Math.floor(Math.random() * (FRASES.length - 1))], 2400); })
-            .to({}, { duration: 2.8 });
-          andarAte(tl, parada, window.innerWidth, 140);
-          return tl;
-        }
+      var ioMoedinhas = new IntersectionObserver(function (es) {
+        es.forEach(function (e) { if (e.isIntersecting) vistas.add(e.target); else vistas.delete(e.target); });
+        atualizar();
+      }, { threshold: 0.15 });
+      $$(".hero, #diagnostico, .final").forEach(function (el) { ioMoedinhas.observe(el); });
+
+      // rolando: acompanha, inclina para o lado em que a página vai e mexe as pernas
+      var ultimoY = window.scrollY, parado;
+      window.addEventListener("scroll", function () {
+        irY(yAlvo());
+        if (escondida) return;
+        var desce = window.scrollY > ultimoY; ultimoY = window.scrollY;
+        anda(true);
+        gsap.to(amiga, { rotation: desce ? 7 : -7, duration: 0.25, overwrite: "auto" });
+        clearTimeout(parado);
+        parado = setTimeout(function () { anda(false); gsap.to(amiga, { rotation: 0, duration: 0.4, ease: "back.out(2)" }); }, 180);
+      }, { passive: true });
+      window.addEventListener("resize", function () { irX(escondida ? xFora() : xDentro()); irY(yAlvo()); });
+
+      // parada numa seção, ela comenta (uma vez por seção)
+      var FALAS = [
+        ["#recursos", "Tudo num lugar só!"],
+        ['section[aria-labelledby="t-dois"]', "Cada um no seu celular 💙"],
+        [".numerao", "Menos de R$ 7 por mês!"],
+        ['section[aria-labelledby="t-metas"]', "Sobrou? Vira meta!"],
+        ["#como", "Leva 5 minutinhos!"],
+        ["#preco", "Um preço, a família toda."],
+        ["#duvidas", "Ficou alguma dúvida?"]
       ];
-      var ultima = -1;
-      var proxima = function () {
-        if (vistas.size || document.hidden) { gsap.delayedCall(1.5, proxima); return; }
-        var i; do { i = Math.floor(Math.random() * VOLTAS.length); } while (i === ultima && VOLTAS.length > 1);
-        ultima = i;
-        VOLTAS[i]().eventCallback("onComplete", function () {
-          gsap.set(amiga, { autoAlpha: 0 }); anda(false); amiga.classList.remove("na-esq", "na-dir");
-          gsap.delayedCall(rnd(3, 7), proxima);
+      var ditas = new Set();
+      var ioSecoes = new IntersectionObserver(function (es) {
+        es.forEach(function (e) {
+          if (!e.isIntersecting || ditas.has(e.target)) return;
+          var f = FALAS.find(function (x) { return e.target.matches(x[0]); });
+          if (!f) return;
+          setTimeout(function () {
+            if (escondida || ditas.has(e.target)) return;
+            ditas.add(e.target); acena(); diz(f[1]);
+          }, 700);
         });
-      };
+      }, { rootMargin: "-45% 0px -45% 0px" }); // a seção passando pelo meio da tela
+      FALAS.forEach(function (f) { var el = $(f[0]); if (el) ioSecoes.observe(el); });
+
       // tocar nela: pulinho e uma frase
+      var SOLTAS = ["Oi! 👋", "Toda moeda conta!", "Já pagou a luz?", "Bora ficar no azul!", "Plinc!"];
       corpoA.addEventListener("pointerdown", function () {
         svgA.classList.remove("m-toque"); void svgA.getBoundingClientRect(); svgA.classList.add("m-toque");
-        diz(FRASES[Math.floor(Math.random() * FRASES.length)]);
+        diz(SOLTAS[Math.floor(Math.random() * SOLTAS.length)], 1600);
       });
-      gsap.delayedCall(2.5, proxima);
     }
 
     // ---------- Faixa azul rolando sem parar ----------
