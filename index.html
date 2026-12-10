@@ -58,7 +58,7 @@
       .splash.saindo .splash-logo { transform: none; }
     }
   </style>
-  <link rel="stylesheet" href="css/style.css?v=202611301600" />
+  <link rel="stylesheet" href="css/style.css?v=202612101200" />
 </head>
 <body>
   <div id="splash" class="splash" aria-hidden="true">
@@ -74,7 +74,7 @@
   <!-- ============ BLOQUEIO COM FACE ID (só se ligado em Mais) ============ -->
   <dialog id="tela-bloqueio" class="bloqueio" aria-labelledby="bloqueio-h">
     <div class="bloqueio-card">
-      <img src="icons/icon-192.png" alt="" class="login-logo" />
+      <span class="mascote-logo" data-mascote="feliz" data-tam="88"></span>
       <h1 id="bloqueio-h" class="marca">plinc</h1>
       <p class="bloqueio-sub">O Plinc está bloqueado</p>
       <button type="button" class="btn btn-primary btn-bloco" id="btn-desbloquear">
@@ -88,7 +88,7 @@
   <!-- ============ LOGIN ============ -->
   <section id="tela-login" class="login" hidden>
     <form id="form-login" class="login-card">
-      <img src="icons/icon-192.png" alt="" class="login-logo" />
+      <span class="mascote-logo" data-mascote="feliz" data-tam="96" data-rotulo="A moedinha do Plinc acenando"></span>
       <h1 id="login-titulo" class="marca">plinc</h1>
       <p class="muted" id="login-sub">Entre com o seu e-mail e senha.</p>
       <label id="lbl-nome" hidden>Seu nome
@@ -116,7 +116,7 @@
   <!-- ============ ASSINAR (família nova que ainda não pagou) ============ -->
   <section id="tela-assinar" class="login" hidden>
     <form id="form-assinar" class="login-card assinar-card">
-      <img src="icons/icon-192.png" alt="" class="login-logo" />
+      <span class="mascote-logo" data-mascote="comemorando" data-tam="96"></span>
       <h1>Falta só ativar, <span id="assinar-nome"></span>!</h1>
       <p class="muted">Sua conta está criada. Ative a assinatura para começar a lançar as contas da casa.</p>
       <div class="assinar-preco" id="assinar-preco"><b>R$ 19,90</b><span>/mês para a família toda</span></div>
@@ -1036,35 +1036,36 @@
   <div id="toast" class="toast" role="status" hidden></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/config.js?v=202611301600"></script>
-  <script src="js/nucleo.js?v=202611301600"></script>
-  <script src="js/offline.js?v=202611301600"></script>
-  <script src="js/aovivo.js?v=202611301600"></script>
-  <script src="js/auth.js?v=202611301600"></script>
-  <script src="js/dados.js?v=202611301600"></script>
-  <script src="js/telas.js?v=202611301600"></script>
-  <script src="js/gastos.js?v=202611301600"></script>
-  <script src="js/cartoes.js?v=202611301600"></script>
-  <script src="js/casal.js?v=202611301600"></script>
-  <script src="js/metas.js?v=202611301600"></script>
-  <script src="js/insights.js?v=202611301600"></script>
-  <script src="js/acoes.js?v=202611301600"></script>
-  <script src="js/eventos.js?v=202611301600"></script>
-  <script src="js/tutorial.js?v=202611301600"></script>
-  <script src="js/guia.js?v=202611301600"></script>
-  <script src="js/avisos.js?v=202611301600"></script>
-  <script src="js/bloqueio.js?v=202611301600"></script>
-  <script src="js/familia.js?v=202611301600"></script>
-  <script src="js/perfil.js?v=202611301600"></script>
-  <script src="js/assinatura.js?v=202611301600"></script>
-  <script src="js/importar.js?v=202611301600"></script>
-  <script src="js/rapido.js?v=202611301600"></script>
-  <script src="js/juntos.js?v=202611301600"></script>
-  <script src="js/dividas.js?v=202611301600"></script>
-  <script src="js/facil.js?v=202611301600"></script>
-  <script src="js/calendario.js?v=202611301600"></script>
-  <script src="js/arrastar.js?v=202611301600"></script>
-  <script src="js/demo.js?v=202611301600"></script>
-  <script src="js/inicio.js?v=202611301600"></script>
+  <script src="js/config.js?v=202612101200"></script>
+  <script src="js/nucleo.js?v=202612101200"></script>
+  <script src="js/mascote.js?v=202612101200"></script>
+  <script src="js/offline.js?v=202612101200"></script>
+  <script src="js/aovivo.js?v=202612101200"></script>
+  <script src="js/auth.js?v=202612101200"></script>
+  <script src="js/dados.js?v=202612101200"></script>
+  <script src="js/telas.js?v=202612101200"></script>
+  <script src="js/gastos.js?v=202612101200"></script>
+  <script src="js/cartoes.js?v=202612101200"></script>
+  <script src="js/casal.js?v=202612101200"></script>
+  <script src="js/metas.js?v=202612101200"></script>
+  <script src="js/insights.js?v=202612101200"></script>
+  <script src="js/acoes.js?v=202612101200"></script>
+  <script src="js/eventos.js?v=202612101200"></script>
+  <script src="js/tutorial.js?v=202612101200"></script>
+  <script src="js/guia.js?v=202612101200"></script>
+  <script src="js/avisos.js?v=202612101200"></script>
+  <script src="js/bloqueio.js?v=202612101200"></script>
+  <script src="js/familia.js?v=202612101200"></script>
+  <script src="js/perfil.js?v=202612101200"></script>
+  <script src="js/assinatura.js?v=202612101200"></script>
+  <script src="js/importar.js?v=202612101200"></script>
+  <script src="js/rapido.js?v=202612101200"></script>
+  <script src="js/juntos.js?v=202612101200"></script>
+  <script src="js/dividas.js?v=202612101200"></script>
+  <script src="js/facil.js?v=202612101200"></script>
+  <script src="js/calendario.js?v=202612101200"></script>
+  <script src="js/arrastar.js?v=202612101200"></script>
+  <script src="js/demo.js?v=202612101200"></script>
+  <script src="js/inicio.js?v=202612101200"></script>
 </body>
 </html>

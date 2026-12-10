@@ -94,6 +94,9 @@
     .notificacao { position: absolute; left: -40px; bottom: 120px; width: 250px; display: flex; gap: 10px; align-items: flex-start; background: var(--branco); color: var(--preto); border-radius: 18px; padding: 12px; box-shadow: 0 20px 40px -12px rgba(0,0,0,.5); font-size: 13px; line-height: 1.35; }
     .notificacao b { display: block; font-size: 14px; }
     .notificacao small { color: var(--texto-2); font-size: 13px; }
+    .mascote-hero { position: absolute; right: -64px; bottom: 36px; width: 160px; z-index: 2; filter: drop-shadow(0 24px 30px rgba(0,0,0,.45)); }
+    .mascote-hero svg, .mascote-final svg { display: block; width: 100%; height: auto; overflow: visible; }
+    .mascote-final { width: 150px; margin: 0 auto 20px; }
     .icone-app { flex: none; width: 36px; height: 36px; border-radius: 9px; background: var(--azul); display: grid; place-items: center; }
 
     /* Faixa rolando */
@@ -179,7 +182,7 @@
     footer small { font-size: 14px; }
 
     /* Antes do GSAP rodar, o que entra animado fica escondido (só com .anima; o anima.js mostra tudo se algo falhar) */
-    .anima [data-entra], .anima .hero h1 .linha > span, .anima .notificacao, .anima .moeda-gigante, .anima .fenda, .anima [data-celular-hero] { visibility: hidden; }
+    .anima [data-entra], .anima .hero h1 .linha > span, .anima .notificacao, .anima .moeda-gigante, .anima .fenda, .anima [data-celular-hero], .anima .mascote-hero { visibility: hidden; }
 
     @media (min-width: 900px) {
       .topo nav { display: flex; }
@@ -196,6 +199,7 @@
       .notificacao { left: -14px; width: 228px; }
       .moeda-gigante { width: 340px; height: 340px; margin: -170px 0 0 -170px; }
       .fenda { width: 320px; margin-left: -160px; }
+      .mascote-hero { width: 112px; right: -18px; bottom: 60px; }
     }
     @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
   </style>
@@ -248,6 +252,7 @@
           <div class="moeda-gigante" aria-hidden="true"></div>
           <div class="fenda" aria-hidden="true"></div>
           <div class="celular" data-celular-hero><img src="img/app-inicio.webp" width="390" height="844" alt="Tela inicial do Plinc com o total do mês, contas pagas e próximas contas" fetchpriority="high" /></div>
+          <div class="mascote-hero" aria-hidden="true"><svg class="mascote-svg mascote-feliz" width="160" height="176" viewBox="0 0 200 220" aria-hidden="true" focusable="false"><defs><radialGradient id="siteac" cx="38%" cy="30%" r="75%"><stop offset="0" stop-color="#8cc2ff"/><stop offset=".45" stop-color="#3a88e8"/><stop offset=".85" stop-color="#1f62c4"/><stop offset="1" stop-color="#174c9e"/></radialGradient><radialGradient id="siteaf" cx="42%" cy="34%" r="70%"><stop offset="0" stop-color="#5fa3f5"/><stop offset=".6" stop-color="#2a78d6"/><stop offset="1" stop-color="#2264bd"/></radialGradient><linearGradient id="sitear" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b9dcff"/><stop offset=".45" stop-color="#5a9ef0"/><stop offset="1" stop-color="#1a55a8"/></linearGradient><linearGradient id="siteam" gradientUnits="userSpaceOnUse" x1="0" y1="30" x2="0" y2="210"><stop offset="0" stop-color="#5aa0f3"/><stop offset="1" stop-color="#1c5cb8"/></linearGradient><radialGradient id="siteas"><stop offset="0" stop-color="#000" stop-opacity=".32"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs><ellipse cx="100" cy="208" rx="58" ry="10" fill="url(#siteas)"/><path d="M40 120 Q27 138 31 154" stroke="url(#siteam)" stroke-width="18" fill="none" stroke-linecap="round"/><path d="M160 98 Q177 76 170 52" stroke="url(#siteam)" stroke-width="18" fill="none" stroke-linecap="round"/><path d="M88 166 L86 192 M112 166 L114 192" stroke="url(#siteam)" stroke-width="20" stroke-linecap="round"/><ellipse cx="84" cy="198" rx="15" ry="8.5" fill="url(#siteam)"/><ellipse cx="116" cy="198" rx="15" ry="8.5" fill="url(#siteam)"/><circle cx="100" cy="100" r="74" fill="url(#siteac)"/><circle cx="100" cy="100" r="66" fill="url(#siteaf)"/><circle cx="100" cy="100" r="66" fill="none" stroke="url(#sitear)" stroke-width="7"/><circle cx="100" cy="100" r="61.5" fill="none" stroke="#174c9e" stroke-opacity=".45" stroke-width="1.5"/><ellipse cx="70" cy="56" rx="24" ry="11" fill="#fff" opacity=".32" transform="rotate(-32 70 56)"/><circle cx="54" cy="78" r="3.5" fill="#fff" opacity=".45"/><ellipse cx="84" cy="96" rx="7" ry="10" fill="#0b0b0b"/><ellipse cx="116" cy="96" rx="7" ry="10" fill="#0b0b0b"/><circle cx="86.5" cy="92" r="2.6" fill="#fff"/><circle cx="118.5" cy="92" r="2.6" fill="#fff"/><path d="M90 116 Q100 125 110 116" stroke="#0b0b0b" stroke-width="4.5" fill="none" stroke-linecap="round"/></svg></div>
           <div class="notificacao" aria-hidden="true">
             <div class="icone-app"><svg width="26" height="26" viewBox="0 0 100 100"><circle cx="50" cy="36" r="18" fill="#fff"/><circle cx="50" cy="36" r="10" fill="none" stroke="#2a78d6" stroke-width="4"/><rect x="21" y="64" width="58" height="12" rx="6" fill="#0b0b0b"/></svg></div>
             <div><b>Plinc!</b><small id="notif-texto">Léo pagou a conta de luz. Faltam 2 contas este mês.</small></div>
@@ -409,6 +414,7 @@
 
     <section class="bloco escuro final">
       <div class="wrap">
+        <div class="mascote-final" data-entra aria-hidden="true"><svg class="mascote-svg mascote-comemorando" width="150" height="165" viewBox="0 0 200 220" aria-hidden="true" focusable="false"><defs><radialGradient id="sitebc" cx="38%" cy="30%" r="75%"><stop offset="0" stop-color="#8cc2ff"/><stop offset=".45" stop-color="#3a88e8"/><stop offset=".85" stop-color="#1f62c4"/><stop offset="1" stop-color="#174c9e"/></radialGradient><radialGradient id="sitebf" cx="42%" cy="34%" r="70%"><stop offset="0" stop-color="#5fa3f5"/><stop offset=".6" stop-color="#2a78d6"/><stop offset="1" stop-color="#2264bd"/></radialGradient><linearGradient id="sitebr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b9dcff"/><stop offset=".45" stop-color="#5a9ef0"/><stop offset="1" stop-color="#1a55a8"/></linearGradient><linearGradient id="sitebm" gradientUnits="userSpaceOnUse" x1="0" y1="30" x2="0" y2="210"><stop offset="0" stop-color="#5aa0f3"/><stop offset="1" stop-color="#1c5cb8"/></linearGradient><radialGradient id="sitebs"><stop offset="0" stop-color="#000" stop-opacity=".32"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs><g aria-hidden="true"><rect x="20" y="22" width="10" height="5" rx="1.5" fill="#2a78d6" transform="rotate(30 25 24)"/><rect x="170" y="18" width="10" height="5" rx="1.5" fill="#7db8ff" transform="rotate(-25 175 20)"/><rect x="146" y="4" width="8" height="5" rx="1.5" fill="#2a78d6" transform="rotate(15 150 6)"/><rect x="48" y="6" width="8" height="5" rx="1.5" fill="#7db8ff" transform="rotate(-40 52 8)"/><circle cx="100" cy="8" r="3" fill="#2a78d6"/></g><ellipse cx="100" cy="208" rx="58" ry="10" fill="url(#sitebs)"/><path d="M42 92 Q26 66 34 40" stroke="url(#sitebm)" stroke-width="18" fill="none" stroke-linecap="round"/><path d="M158 92 Q174 66 166 40" stroke="url(#sitebm)" stroke-width="18" fill="none" stroke-linecap="round"/><path d="M88 166 L86 192 M112 166 L114 192" stroke="url(#sitebm)" stroke-width="20" stroke-linecap="round"/><ellipse cx="84" cy="198" rx="15" ry="8.5" fill="url(#sitebm)"/><ellipse cx="116" cy="198" rx="15" ry="8.5" fill="url(#sitebm)"/><circle cx="100" cy="100" r="74" fill="url(#sitebc)"/><circle cx="100" cy="100" r="66" fill="url(#sitebf)"/><circle cx="100" cy="100" r="66" fill="none" stroke="url(#sitebr)" stroke-width="7"/><circle cx="100" cy="100" r="61.5" fill="none" stroke="#174c9e" stroke-opacity=".45" stroke-width="1.5"/><ellipse cx="70" cy="56" rx="24" ry="11" fill="#fff" opacity=".32" transform="rotate(-32 70 56)"/><circle cx="54" cy="78" r="3.5" fill="#fff" opacity=".45"/><path d="M76 98 Q84 88 92 98 M108 98 Q116 88 124 98" stroke="#0b0b0b" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M86 112 Q100 134 114 112 Z" fill="#0b0b0b"/></svg></div>
         <h2 data-entra>A casa no azul<br />começa hoje.</h2>
         <p data-entra>Veja o Plinc por dentro em um minuto, sem cadastro.</p>
         <a class="btn btn-primario btn-grande" href="../?demo" data-entra>Ver o app por dentro</a>

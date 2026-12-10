@@ -8,7 +8,7 @@
  */
 "use strict";
 
-const VERSAO = "5";
+const VERSAO = "7";
 const BASE = new URL("./", self.location).pathname;              // ex.: /financas-casal/ ou /financas-casal/teste/
 const PREFIXO = "plinc:" + BASE + ":";
 const CACHE = PREFIXO + VERSAO;

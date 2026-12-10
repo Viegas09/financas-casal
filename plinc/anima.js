@@ -23,6 +23,7 @@
       .fromTo(".hero h1 .linha > span", { yPercent: 110, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 1, ease: "power4.out", stagger: 0.12 }, 0.1)
       .fromTo(".hero [data-entra]", { y: 24, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.8, stagger: 0.08 }, 0.45)
       .fromTo("[data-celular-hero]", { y: 90, rotation: 5, autoAlpha: 0 }, { y: 0, rotation: 0, autoAlpha: 1, duration: 1.1 }, 0.55)
+      .fromTo(".mascote-hero", { y: 60, scale: 0.6, autoAlpha: 0, transformOrigin: "50% 100%" }, { y: 0, scale: 1, autoAlpha: 1, duration: 0.8, ease: "back.out(2)" }, 1.2)
       .fromTo(".notificacao", { y: 24, scale: 0.9, autoAlpha: 0 }, { y: 0, scale: 1, autoAlpha: 1, duration: 0.7, ease: "back.out(1.8)" }, 1.5)
       .add(function () { clearTimeout(seguranca); });
 
@@ -43,6 +44,9 @@
       gsap.delayedCall(3.6, trocar);
     };
     gsap.delayedCall(4.2, trocar);
+
+    // ---------- A moedinha flutua de leve ----------
+    gsap.to(".mascote-hero", { y: -10, duration: 1.8, ease: "sine.inOut", yoyo: true, repeat: -1, delay: 2 });
 
     // ---------- Faixa azul rolando sem parar ----------
     gsap.to(".faixa .trilho", { xPercent: -50, duration: 32, ease: "none", repeat: -1 });
