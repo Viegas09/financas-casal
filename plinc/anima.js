@@ -124,7 +124,11 @@
         svgDe("festa").classList.remove("m-pula");
         mostrarCara("feliz");
       };
-      gsap.ticker.add(function () {
+      // Movimento: na vertical ela acompanha a página (desce/sobe junto); na horizontal ela CAMINHA,
+      // em velocidade constante, só depois de chegar na altura certa. No lugar dela, gruda nele.
+      var VEL = 260; // px por segundo, caminhando
+      gsap.ticker.add(function (tempo, dtMs) {
+        var dt = Math.min(dtMs, 50) / 1000;
         var alvo, grudar = false;
         if (lugarAtivo) {
           var r = lugarAtivo.alvo.getBoundingClientRect();
@@ -134,18 +138,29 @@
           if (chegou) deixarLugar();
           alvo = { x: noTopo ? window.innerWidth + 12 : (celular() ? window.innerWidth - W() * 0.8 : window.innerWidth - W() - 18), y: yTrilho(), s: 1 };
         }
-        var dx = alvo.x - pos.x, dy = alvo.y - pos.y, dist = Math.hypot(dx, dy);
+        var dx = alvo.x - pos.x, dy = alvo.y - pos.y, andando = false;
         if (grudar) { pos.x = alvo.x; pos.y = alvo.y; pos.s = alvo.s; }
         else {
-          var k = lugarAtivo ? 0.08 : 0.14;            // indo para o lugar: passo mais calmo, dá para ver ela andando
-          pos.x += dx * k; pos.y += dy * k; pos.s += (alvo.s - pos.s) * k;
-          if (lugarAtivo && dist < 1.5) { chegou = true; lugarAtivo.chegou(); }
+          // vertical: acompanha a página
+          pos.y += dy * Math.min(1, dt * 9);
+          // horizontal: caminha quando já está quase na altura (ou sai/entra pela borda direita direto)
+          var saindoOuEntrando = alvo.x > window.innerWidth || pos.x > window.innerWidth;
+          if (Math.abs(dx) > 0.5 && (Math.abs(dy) < 40 || saindoOuEntrando)) {
+            var passo = Math.min(Math.abs(dx), VEL * dt * (saindoOuEntrando ? 1.6 : 1));
+            pos.x += Math.sign(dx) * passo;
+            andando = !saindoOuEntrando || pos.x < window.innerWidth;
+          }
+          // cresce/encolhe aos poucos até o tamanho do lugar
+          pos.s += (alvo.s - pos.s) * Math.min(1, dt * 4);
+          if (lugarAtivo && Math.abs(alvo.x - pos.x) < 1 && Math.abs(alvo.y - pos.y) < 1.5 && Math.abs(alvo.s - pos.s) < 0.02) {
+            chegou = true; pos.x = alvo.x; pos.y = alvo.y; pos.s = alvo.s; lugarAtivo.chegou();
+          }
         }
-        // anda enquanto se move (e não está grudada no lugar); inclina para o lado em que vai
-        var movendo = !grudar && dist > 1.2;
-        svgDe("feliz").classList.toggle("m-anda", movendo);
         var rolou = window.scrollY - ultimoY; ultimoY = window.scrollY;
-        var alvoInc = grudar ? 0 : Math.max(-9, Math.min(9, (lugarAtivo ? dx : rolou) * 0.25));
+        var rolando = Math.abs(rolou) > 0.5 && !grudar;
+        svgDe("feliz").classList.toggle("m-anda", andando || rolando);
+        // inclina para o lado em que caminha; rolando, para o lado da página
+        var alvoInc = grudar ? 0 : andando ? Math.sign(dx) * 7 : Math.max(-7, Math.min(7, rolou * 0.25));
         inclina += (alvoInc - inclina) * 0.2;
         gsap.set(amiga, { x: pos.x, y: pos.y, scale: pos.s });
         // o balão de fala abre sempre para o lado de dentro da tela
