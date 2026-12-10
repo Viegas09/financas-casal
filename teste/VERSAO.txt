@@ -1,1 +1,1 @@
-versão: 3f1eedc Site: a moedinha caminha (velocidade constante, perninhas mexendo) até o lugar dela no Diagnóstico e no final, em vez de deslizar
+versão: b3f71a9 Site: para chegar no cartão azul a moedinha sai pela direita da tela e entra pela esquerda (sem passar por cima da amarela e da vermelha); na volta, faz o caminho inverso
