@@ -1,1 +1,1 @@
-versão: 449ddba Moedinha, a mascote do Plinc: login, bloqueio, assinatura, tutorial, telas vazias, Diagnóstico (humor pela nota) e site (topo e final)
+versão: 525cff3 Moedinha muda de cor pela nota: azul (Ótima/Boa), amarela (Atenção), vermelha (Precisa de cuidado); comemora quando a família volta para o azul
