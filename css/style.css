@@ -108,6 +108,12 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .mascote-logo .mascote-svg { animation: mascote-entra .6s cubic-bezier(.2,.9,.3,1.3) both; }
 .ev-mascote { line-height: 0; margin-bottom: 4px; }
 .diag-mascote { flex: none; line-height: 0; margin-left: auto; }
+.diag-mascote.mini { margin-left: 4px; }
+.diag-mascote .mascote-svg { transition: transform .3s; }
+.volta-azul .mascote-svg { animation: volta-azul 1.1s cubic-bezier(.2,.9,.3,1.3) .2s both; }
+.volta-azul-txt { margin: 10px 0 0; font-weight: 700; color: var(--azul, #2a78d6); }
+@keyframes volta-azul { 0% { transform: scale(.6) rotate(-12deg); } 45% { transform: translateY(-14px) scale(1.12) rotate(8deg); } 70% { transform: translateY(0) scale(.96); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .volta-azul .mascote-svg { animation: none; } }
 @keyframes mascote-entra { from { opacity: 0; transform: translateY(14px) scale(.85); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .mascote-logo .mascote-svg { animation: none; } }
 .erro { color: var(--crit); min-height: 1.2em; margin: 0; font-size: 14px; }
