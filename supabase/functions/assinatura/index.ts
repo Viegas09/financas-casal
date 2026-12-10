@@ -1,4 +1,4 @@
-// Plinc — pedidos do app sobre a assinatura: { acao: "assinar", email, plano: "mensal" | "anual" } ou { acao: "cancelar" }.
+// Plinc — pedidos do app sobre a assinatura: { acao: "assinar", email } (paga 3 meses, Pix ou cartão) ou { acao: "cancelar" } (assinaturas antigas).
 // Publicada sem verificação automática de login (--no-verify-jwt): a própria função confere o login.
 import { pedidoDoApp } from "../_shared/acoes.js";
 import { usuarioDoPedido, membro, lerAssinatura, gravarAssinatura, mp, cors, APP_URL, familiaIndicada } from "../_shared/servidor.js";

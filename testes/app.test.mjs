@@ -441,8 +441,8 @@ const futuro = (d) => new Date(Date.now() + d * 864e5).toISOString();
   ok(await p.isVisible("#app"), "Voltar para o app funciona");
 }
 {
-  // assinatura ativa: cancelar
-  const p = await pagina({ mock: { usuarios: [VINI], tabelas: FAM1(), assinatura: { status: "ativa", liberada: true, pago: true, valido_ate: futuro(20) } } });
+  // assinatura recorrente ANTIGA ativa: cancelar
+  const p = await pagina({ mock: { usuarios: [VINI], tabelas: FAM1(), assinatura: { status: "ativa", liberada: true, pago: true, recorrente: true, plano: "mensal", valido_ate: futuro(20) } } });
   p.on("dialog", (d) => d.accept());
   await entrar(p);
   ok(await p.isHidden("#banner-assinatura"), "ativa: sem aviso no topo");
@@ -452,6 +452,51 @@ const futuro = (d) => new Date(Date.now() + d * 864e5).toISOString();
   await p.click("#card-assinatura [data-acao=cancelar-assinatura]"); await p.waitForTimeout(500);
   ok((await p.evaluate(() => window.__MOCK.chamadas.at(-1)?.body?.acao)) === "cancelar" && (await p.innerText("#card-assinatura")).includes("Cancelada"), "cancelar: pede ao servidor e mostra “Cancelada · usa até…”");
   ok(p.erros.length === 0, "sem erros de JavaScript (assinatura) " + p.erros.join(" | "));
+}
+{
+  // R$ 19,90 a cada 3 meses: faltando 5 dias
+  const p = await pagina({ mock: { usuarios: [VINI], tabelas: FAM1(), assinatura: { status: "ativa", liberada: true, pago: true, recorrente: false, plano: "trimestral", valido_ate: futuro(5), tolerancia_ate: futuro(12) } } });
+  await entrar(p);
+  ok(await p.isVisible("#banner-assinatura") && /faltam \d+ dias/.test(await p.innerText("#banner-assinatura")), "3 meses: faltando 5 dias aparece o aviso no topo " + await p.innerText("#banner-assinatura"));
+  await irPerfil(p); await p.waitForTimeout(200);
+  const card = await p.innerText("#card-assinatura");
+  ok(card.includes("Ativa até") && card.includes("sem cobrança automática") && !(await p.locator("#card-assinatura [data-acao=cancelar-assinatura]").count()), "Perfil: “Ativa até …”, sem cobrança automática e sem botão de cancelar");
+  ok((await p.innerText("#card-assinatura [data-acao=renovar-assinatura]")).includes("por 3 meses"), "Perfil: botão Renovar · R$ 19,90 por 3 meses");
+  await p.click("#card-assinatura [data-acao=renovar-assinatura]"); await p.waitForTimeout(200);
+  ok((await p.innerText("#tela-assinar h1")).startsWith("Renovar") && (await p.innerText("#tela-assinar")).includes("soma 3 meses"), "tela de renovar explica que soma 3 meses");
+  await p.evaluate(() => { window.__MOCK.funcoes = { assinatura: async () => ({ data: { url: "https://mp.exemplo/checkout?pref_id=y" }, error: null }) }; window.abrirCheckout = (u) => (window.__foiPara = u); });
+  await p.click("#form-assinar button[type=submit]"); await p.waitForTimeout(300);
+  ok((await p.evaluate(() => sessionStorage.getItem("plinc-prazo-antes"))) && (await p.evaluate(() => window.__foiPara)).includes("pref_id"), "renovar: guarda o prazo atual e abre o Mercado Pago");
+  ok(p.erros.length === 0, "sem erros de JavaScript (renovação) " + p.erros.join(" | "));
+}
+{
+  // R$ 19,90 a cada 3 meses: com 60 dias pela frente não pede renovação
+  const p = await pagina({ mock: { usuarios: [VINI], tabelas: FAM1(), assinatura: { status: "ativa", liberada: true, pago: true, recorrente: false, plano: "trimestral", valido_ate: futuro(60) } } });
+  await entrar(p);
+  ok(await p.isHidden("#banner-assinatura"), "60 dias pela frente: sem aviso no topo");
+  await irPerfil(p); await p.waitForTimeout(200);
+  ok(!(await p.locator("#card-assinatura [data-acao=renovar-assinatura]").count()) && (await p.innerText("#card-assinatura")).includes("faltarem 30 dias"), "Perfil: renovação abre quando faltarem 30 dias");
+}
+{
+  // família indicada: tela mostra 4 meses
+  const BIA = { id: "u-bia", email: "bia@x.com", senha: "123456" };
+  const tb = { ...tabs(), contas: [], membros: [{ user_id: "u-bia", nome: "Bia", familia_id: "f9", papel: "dono", email: "bia@x.com" }], familias: [{ id: "f9", nome: "Família de Bia", pessoas: ["Bia"], codigo: "AAAAAA" }], convites: [], indicacoes: [{ familia_origem: "f1", familia_nova: "f9" }] };
+  const p = await pagina({ mock: { usuarios: [BIA], tabelas: tb, assinatura: { status: "pendente", liberada: false, pago: false, plano: "trimestral" } } });
+  await entrar(p, "bia@x.com");
+  ok(await p.isVisible("#assinar-indicado") && (await p.innerText("#assinar-preco")).includes("4 meses"), "indicada: a tela mostra que o 1º pagamento vale 4 meses");
+}
+{
+  // voltou do Mercado Pago sem pagar
+  const BIA = { id: "u-bia", email: "bia@x.com", senha: "123456" };
+  const tb = { ...tabs(), membros: [{ user_id: "u-bia", nome: "Bia", familia_id: "f9", papel: "dono", email: "bia@x.com" }], familias: [{ id: "f9", nome: "Família de Bia", pessoas: ["Bia"] }], convites: [] };
+  const p = await pagina({ url: URL_APP + "?assinatura=falhou", mock: { usuarios: [BIA], tabelas: tb, assinatura: { status: "pendente", liberada: false, pago: false } } });
+  await entrar(p, "bia@x.com");
+  ok((await p.innerText("#assinar-msg")).includes("não foi concluído"), "pagamento não concluído: avisa e deixa tentar de novo");
+}
+{
+  // cadastro mostra os termos
+  const p = await pagina({ url: URL_APP + "?cadastro", mock: { usuarios: [], tabelas: FAM1() } });
+  ok(await p.isVisible("#login-termos") && (await p.getAttribute("#login-termos a", "href")).includes("/termos"), "criar conta: aviso com link para os Termos e a Privacidade");
 }
 {
   // cortesia (vocês e a irmã): nada muda

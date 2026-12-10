@@ -14,12 +14,12 @@
     var $ = function (s, r) { return (r || document).querySelector(s); };
     var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
-    // ---------- Abertura: a moeda cai no cofrinho ----------
+    // ---------- Abertura: a haste sobe e a moeda cai e encaixa, formando o p ----------
     var tl = gsap.timeline({ defaults: { ease: "power3.out" } });
-    tl.fromTo(".fenda", { scaleX: 0, autoAlpha: 0 }, { scaleX: 1, autoAlpha: 1, duration: 0.6 }, 0)
+    tl.fromTo(".fenda", { scaleY: 0, autoAlpha: 0, transformOrigin: "50% 100%" }, { scaleY: 1, autoAlpha: 1, duration: 0.7 }, 0)
       .fromTo(".moeda-gigante", { y: -620, autoAlpha: 1 }, { y: 0, autoAlpha: 1, duration: 1.15, ease: "bounce.out" }, 0.15)
       .fromTo("#logo-topo .moeda", { y: -46 }, { y: 0, duration: 0.9, ease: "bounce.out" }, 0.2)
-      .fromTo("#logo-topo .som", { autoAlpha: 0, scale: 0.6, transformOrigin: "50% 50%" }, { autoAlpha: 1, scale: 1, duration: 0.3, ease: "back.out(3)" }, 0.75)
+      .fromTo("#logo-topo .haste", { scaleY: 0, transformOrigin: "50% 100%" }, { scaleY: 1, duration: 0.45 }, 0)
       .fromTo(".hero h1 .linha > span", { yPercent: 110, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 1, ease: "power4.out", stagger: 0.12 }, 0.1)
       .fromTo(".hero [data-entra]", { y: 24, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.8, stagger: 0.08 }, 0.45)
       .fromTo("[data-celular-hero]", { y: 90, rotation: 5, autoAlpha: 0 }, { y: 0, rotation: 0, autoAlpha: 1, duration: 1.1 }, 0.55)

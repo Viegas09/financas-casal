@@ -82,3 +82,25 @@ export async function rest(caminho, { method = "GET", body, prefer } = {}) {
 export async function familiaIndicada(familiaId) {
   try { return ((await rest(`indicacoes?familia_nova=eq.${familiaId}&select=id`)) || []).length > 0; } catch { return false; }
 }
+
+// ---------- Pagamentos avulsos (migração 11: tabela assinatura_pagamentos) ----------
+/** Registra o pagamento; devolve false se ele já tinha sido registrado (aviso repetido). */
+export async function registrarPagamento(reg) {
+  const linhas = await rest("assinatura_pagamentos?on_conflict=mp_payment_id", {
+    method: "POST", body: [reg], prefer: "resolution=ignore-duplicates,return=representation"
+  });
+  return Array.isArray(linhas) && linhas.length > 0;
+}
+export const apagarPagamento = (id) => rest(`assinatura_pagamentos?mp_payment_id=eq.${encodeURIComponent(id)}`, { method: "DELETE", prefer: "return=minimal" });
+export async function lerPagamento(id) {
+  return ((await rest(`assinatura_pagamentos?mp_payment_id=eq.${encodeURIComponent(id)}&select=*`)) || [])[0] || null;
+}
+export const marcarEstorno = (id) => rest(`assinatura_pagamentos?mp_payment_id=eq.${encodeURIComponent(id)}`, {
+  method: "PATCH", body: { estornado_em: new Date().toISOString() }, prefer: "return=minimal"
+});
+export async function indicacaoPendente(familiaNova) {
+  return ((await rest(`indicacoes?familia_nova=eq.${familiaNova}&recompensada_em=is.null&select=id,familia_origem`)) || [])[0] || null;
+}
+export const marcarRecompensa = (id) => rest(`indicacoes?id=eq.${id}&recompensada_em=is.null`, {
+  method: "PATCH", body: { recompensada_em: new Date().toISOString() }, prefer: "return=minimal"
+});

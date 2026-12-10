@@ -278,6 +278,32 @@ ok((await q(`select to_regclass('public.dividas') t`))[0].t === null && (await c
 await exec(fs.readFileSync(R + "migracao-10-casal.sql", "utf8"));
 await exec(fs.readFileSync(R + "migracao-10-desfazer.sql", "utf8"));
 ok(true, "10: aplica de novo depois de desfazer");
+
+// ---- MIGRAÇÃO 11: R$ 19,90 a cada 3 meses ----
+await exec(fs.readFileSync(R + "migracao-10-casal.sql", "utf8"));
+await exec(fs.readFileSync(R + "migracao-11-trimestral.sql", "utf8"));
+await exec(`grant all on all tables in schema public to authenticated;`);
+const fVini = (await q(`select familia_id from membros where user_id = $1`, [vini.id]))[0].familia_id;
+const a11 = (await como(vini.id, () => q(`select minha_assinatura() a`)))[0].a;
+ok(a11.plano === "mensal" && a11.recorrente === false && a11.status === "cortesia", "11: família antiga mantém o plano e não aparece como recorrente (cortesia)");
+const [novo11] = await q(`insert into auth.users (email) values ('novo11@x.com') returning id`);
+const fNovo11 = (await q(`select familia_id from membros where user_id=$1`, [novo11.id]))[0].familia_id;
+ok((await q(`select plano from assinaturas where familia_id=$1`, [fNovo11]))[0].plano === "trimestral", "11: família nova já nasce no plano trimestral");
+await q(`insert into assinatura_pagamentos (mp_payment_id, familia_id, valor, inicio, fim) values ('pg-1', $1, 19.90, now(), now() + interval '3 months')`, [fNovo11]);
+ok(!!(await tenta(() => q(`insert into assinatura_pagamentos (mp_payment_id, familia_id, valor, inicio, fim) values ('pg-1', $1, 19.90, now(), now())`, [fNovo11]))), "11: o mesmo pagamento não entra duas vezes");
+ok((await como(novo11.id, () => q(`select count(*) n from assinatura_pagamentos`)))[0].n == 1 && (await como(vini.id, () => q(`select count(*) n from assinatura_pagamentos`)))[0].n == 0, "11: cada família vê só os próprios pagamentos");
+ok(!!(await tenta(() => como(novo11.id, () => q(`insert into assinatura_pagamentos (mp_payment_id, familia_id, valor, inicio, fim) values ('pg-falso', $1, 19.90, now(), now() + interval '9 years')`, [fNovo11])))), "11: pelo app ninguém consegue registrar pagamento");
+await q(`update assinaturas set mp_preapproval_id = 'pre-velha', plano = 'mensal', status = 'ativa', valido_ate = now() + interval '10 days' where familia_id = $1`, [fVini]);
+ok((await como(vini.id, () => q(`select minha_assinatura() a`)))[0].a.recorrente === true, "11: assinatura recorrente antiga aparece como recorrente (mostra Cancelar)");
+await q(`update assinaturas set mp_preapproval_id = null, plano = 'mensal', status = 'cortesia', valido_ate = null where familia_id = $1`, [fVini]);
+const dup11 = await tenta(() => exec(fs.readFileSync(R + "migracao-11-trimestral.sql", "utf8")));
+ok(!dup11 && (await q(`select count(*) n from assinatura_pagamentos`))[0].n == 1, "11: rodar de novo é seguro " + (dup11 || ""));
+await exec(fs.readFileSync(R + "migracao-11-desfazer.sql", "utf8"));
+ok((await q(`select to_regclass('public.assinatura_pagamentos') t`))[0].t === null && (await q(`select plano from assinaturas where familia_id=$1`, [fNovo11]))[0].plano === "mensal", "11 DESFAZER: volta ao mensal da migração 10");
+await exec(fs.readFileSync(R + "migracao-11-trimestral.sql", "utf8"));
+await exec(fs.readFileSync(R + "migracao-11-desfazer.sql", "utf8"));
+await exec(fs.readFileSync(R + "migracao-10-desfazer.sql", "utf8"));
+ok(true, "11: aplica de novo depois de desfazer");
 await q(`delete from gastos where descricao = 'Presente surpresa'`);
 
 // desfazer 07
