@@ -84,13 +84,16 @@ function banco(inicial) {
 {
   const b = banco({ status: "pendente", valido_ate: null, pago: false, mp_preapproval_id: "pre-1" });
   let chamadas = 0;
-  const mp = async (cam) => { chamadas++; if (cam === "/preapproval/pre-1") return { id: "pre-1", status: "authorized", external_reference: FAM }; if (cam === "/authorized_payments/77") return { id: 77, preapproval_id: "pre-1", debit_date: "2026-11-13T13:00:00Z", payment: { status: "approved" } }; throw new Error("inesperado " + cam); };
+  // Datas relativas a hoje (com data fixa o teste quebrava sozinho quando o calendário passava dela).
+  const debito = new Date(Date.now() - 1 * 864e5);
+  const esperado = new Date(debito); esperado.setUTCMonth(esperado.getUTCMonth() + 1); esperado.setUTCDate(esperado.getUTCDate() + 1);
+  const mp = async (cam) => { chamadas++; if (cam === "/preapproval/pre-1") return { id: "pre-1", status: "authorized", external_reference: FAM }; if (cam === "/authorized_payments/77") return { id: 77, preapproval_id: "pre-1", debit_date: debito.toISOString(), payment: { status: "approved" } }; throw new Error("inesperado " + cam); };
   const falso = await processarAviso({ tipo: "subscription_preapproval", dataId: "pre-1", xSignature: "ts=1,v1=deadbeef", xRequestId: "x" }, { segredo: SEGREDO, mp, ...b });
   ok(falso.status === 401 && chamadas === 0 && b.gravados.length === 0, "aviso falso: recusado sem consultar nada e sem mexer no banco");
   const r1 = await processarAviso({ tipo: "subscription_preapproval", dataId: "pre-1", xSignature: assinar("pre-1", "x", "5"), xRequestId: "x" }, { segredo: SEGREDO, mp, ...b });
   ok(r1.status === 200 && b.tab[FAM].status === "ativa", "assinou no checkout: aviso libera a família");
   const r2 = await processarAviso({ tipo: "subscription_authorized_payment", dataId: "77", xSignature: assinar("77", "y", "6"), xRequestId: "y" }, { segredo: SEGREDO, mp, ...b });
-  ok(r2.status === 200 && b.tab[FAM].pago === true && b.tab[FAM].valido_ate.startsWith("2026-12-14"), "cobrança aprovada (família achada pela assinatura): pago até 14/12");
+  ok(r2.status === 200 && b.tab[FAM].pago === true && b.tab[FAM].valido_ate.slice(0, 10) === esperado.toISOString().slice(0, 10), "cobrança aprovada (família achada pela assinatura): pago por 1 mês + 1 dia a partir da cobrança");
   const r3 = await processarAviso({ tipo: "merchant_order", dataId: "1", xSignature: assinar("1", "z", "7"), xRequestId: "z" }, { segredo: SEGREDO, mp, ...b });
   ok(r3.status === 200 && r3.dados === "ignorado", "outros tipos de aviso são ignorados");
 }
