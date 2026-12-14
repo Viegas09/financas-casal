@@ -47,7 +47,7 @@ function abrirTutorial(inicio = 0) {
   const passos = passosIniciais();
   $("#tut-trilho").innerHTML = TUTORIAL.map((t, i) => `
     <section class="tut-slide" data-i="${i}" aria-label="${esc(t.titulo)}">
-      ${t.mascote ? `<div class="tut-ilustra tut-mascote">${mascote(t.mascote, 104, "", "azul", t.mascote === "feliz" ? "vivo acena" : "vivo pula")}</div>` : `<div class="tut-ilustra ${t.cor}"><span>${svg(t.ic)}</span></div>`}
+      ${t.mascote ? `<div class="tut-ilustra tut-mascote">${mascote(t.mascote, 104, "", "azul", t.mascote === "feliz" ? "vivo acena" : "vivo pula")}</div>` : (typeof cenaTutorial === "function" && cenaTutorial(t.ic)) || `<div class="tut-ilustra ${t.cor}"><span>${svg(t.ic)}</span></div>`}
       <h2>${esc(t.titulo)}</h2>
       <p>${esc(t.texto)}</p>
       ${t.itens ? `<ul class="tut-itens">${t.itens.filter((x) => !x.includes("{PESSOAS}") || PESSOAS.length > 1).map((x) => `<li>${esc(x.replace("{PESSOAS}", ["Todos", ...PESSOAS].join(" / ")))}</li>`).join("")}</ul>` : ""}
@@ -84,6 +84,7 @@ function atualizarTutorial() {
   const ultimo = tutIndice === TUTORIAL.length - 1;
   $("#tut-proximo").textContent = ultimo ? "Começar a usar" : tutIndice === 0 ? "Vamos lá" : "Próximo";
   $("#tut-fechar").style.visibility = ultimo ? "hidden" : "visible";
+  if (typeof ativarCena === "function") ativarCena(tutIndice);   // a moedinha faz o gesto só no passo que está na tela
 }
 function fecharTutorial() { gravarPref("tutorial-visto", true); $("#modal-tutorial").close(); }
 
