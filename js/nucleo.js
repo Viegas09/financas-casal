@@ -157,6 +157,9 @@ const hojeISO = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d
 // CAMADA DE DADOS — Supabase ou localStorage (modo demonstração)
 // ================================================================
 let sb = null;
+// Link de "esqueci a senha": chega com "type=recovery" no endereço. O Supabase lê e limpa o
+// endereço logo ao ser criado (antes de o app ligar os ouvintes), então guardamos isso antes.
+const VEIO_DO_LINK_DE_SENHA = /(^|[#?&])type=recovery(&|$)/.test(location.hash) || /(^|[?&])type=recovery(&|$)/.test(location.search);
 if (!DEMO) sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
 
 const demoStore = {
