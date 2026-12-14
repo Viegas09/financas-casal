@@ -1,1 +1,1 @@
-versão: 9497441 Testes: cobrança aprovada usa datas relativas a hoje (a data fixa 14/12 venceu e travava a publicação)
+versão: 82f9bdb Tutorial: a moedinha faz o gesto de cada tela dentro da ilustração (Início, Contas, Gastos, Cartões, Metas e Mais)
