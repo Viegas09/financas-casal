@@ -29,14 +29,18 @@ async function iniciar() {
     return entrarNoApp();
   }
 
-  if (temSessaoSalva()) travarApp();   // bloqueio com Face ID (se ligado neste aparelho)
+  if (temSessaoSalva() && !VEIO_DO_LINK_DE_SENHA) travarApp();   // bloqueio com Face ID (se ligado neste aparelho)
   abrirComDadosSalvos();   // abre na hora com os dados da última vez (se houver)
   await iniciarSessao();
 
+  let pediuNovaSenha = false;
+  const pedirNovaSenha = () => { if (pediuNovaSenha) return; pediuNovaSenha = true; trocarSenha(); };
   sb.auth.onAuthStateChange((evento) => {
     if (evento === "SIGNED_OUT") { esquecerBloqueio(); cacheLocal.limpar(); desligarAoVivo(); mostrarLogin(); }
-    if (evento === "PASSWORD_RECOVERY") trocarSenha();
+    if (evento === "PASSWORD_RECOVERY") pedirNovaSenha();
   });
+  // Veio do e-mail de "esqueci a senha" e entrou: abre na hora a tela de criar a nova senha.
+  if (VEIO_DO_LINK_DE_SENHA && estado.usuario?.id) pedirNovaSenha();
 }
 
 /** Confere a sessão no servidor. Sem internet, segue com os dados guardados (se houver). */
